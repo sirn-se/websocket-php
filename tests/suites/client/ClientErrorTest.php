@@ -125,6 +125,12 @@ class ClientErrorTest extends TestCase
         $this->expectSocketStreamWrite()->setReturn(function () {
             return 18;
         });
+        // Remaining 4 bytes are retried, but nothing is written
+        $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
+            $this->assertEquals(4, strlen($params[0]));
+        })->setReturn(function () {
+            return 0;
+        });
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamGetMetadata()->setReturn(function () {
             return ['eof' => true, 'mode' => 'rw', 'seekable' => false];

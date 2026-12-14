@@ -643,6 +643,25 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                 );
             }
 
+            $upgradeHeader = trim($response->getHeaderLine('Upgrade'));
+            if (strtolower($upgradeHeader) != 'websocket') {
+                throw new HandshakeException(
+                    'Connection to {request.uri} failed: Invalid Upgrade header "{header}"',
+                    request: $request,
+                    response: $response,
+                    header: $upgradeHeader,
+                );
+            }
+            $connectionHeader = trim($response->getHeaderLine('Connection'));
+            if (!str_contains(strtolower($connectionHeader), 'upgrade')) {
+                throw new HandshakeException(
+                    'Connection to {request.uri} failed: Invalid Connection header "{header}"',
+                    request: $request,
+                    response: $response,
+                    header: $connectionHeader,
+                );
+            }
+
             if (empty($response->getHeaderLine('Sec-WebSocket-Accept'))) {
                 throw new HandshakeException(
                     'Connection to {request.uri} failed: Invalid upgrade response',
