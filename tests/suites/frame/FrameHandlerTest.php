@@ -18,6 +18,7 @@ use Phrity\Net\Mock\Stack\{
 use RuntimeException;
 use Stringable;
 use WebSocket\Configuration;
+use WebSocket\Exception\CloseException;
 use WebSocket\Frame\{
     Frame,
     FrameHandler
@@ -409,6 +410,58 @@ class FrameHandlerTest extends TestCase
         $this->expectExceptionCode(0);
         $this->expectExceptionMessage("Can not read frame of 1125899906842624 bytes, would exhaust memory");
         $handler->pull();
+
+        fclose($temp);
+    }
+
+    public function testPullMaskedFrameNotAllowed(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        // Client: push masked, must not receive masked frames
+        $handler = new FrameHandler($stream, true, false);
+
+        // Masked frame with 12 byte payload; rejected after header, mask and payload are not read
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return pack('CC', 0x81, 0x80 | 12);
+        });
+        try {
+            $handler->pull();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Masking not allowed', $e->getMessage());
+            $this->assertEquals(1002, $e->getCloseStatus());
+        }
+
+        fclose($temp);
+    }
+
+    public function testPullUnmaskedFrameNotAllowed(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        // Server: must receive masked frames
+        $handler = new FrameHandler($stream, false, true);
+
+        // Unmasked frame with 12 byte payload; rejected after header, payload is not read
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return pack('CC', 0x81, 12);
+        });
+        try {
+            $handler->pull();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Masking required', $e->getMessage());
+            $this->assertEquals(1002, $e->getCloseStatus());
+        }
 
         fclose($temp);
     }

@@ -64,6 +64,23 @@ class FrameHandler implements Stringable
         // Masking bit
         $masked = (bool)($byte2 & 0b10000000);
 
+        // Verify masking before reading further (RFC 6455, section 5.1)
+        if ($this->pullMaskedRequired && !$masked) {
+            $this->configuration->getLogger()->error("[{scope}] Masking required, but frame was unmasked", [
+                'scope' => self::SCOPE,
+                'opcode' => $opcode,
+            ]);
+            throw new CloseException('Masking required', status: 1002);
+        }
+        if ($this->pushMasked && $masked) {
+            // Side that masks (client) must not receive masked frames
+            $this->configuration->getLogger()->error("[{scope}] Masking not allowed, but frame was masked", [
+                'scope' => self::SCOPE,
+                'opcode' => $opcode,
+            ]);
+            throw new CloseException('Masking not allowed', status: 1002);
+        }
+
         $payload = '';
 
         // Payload length
@@ -116,14 +133,6 @@ class FrameHandler implements Stringable
             'final' => $frame->isFinal(),
             'content-length' => $frame->getPayloadLength(),
         ]);
-        if ($this->pullMaskedRequired && !$masked) {
-            $this->configuration->getLogger()->error("[{scope}] Masking required, but frame was unmasked", [
-                'scope' => self::SCOPE,
-                'opcode' => $frame->getOpcode(),
-            ]);
-            throw new CloseException('Masking required', status: 1002);
-        }
-
         return $frame;
     }
 
