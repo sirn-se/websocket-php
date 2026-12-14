@@ -97,8 +97,6 @@ abstract class Message implements Stringable
         $opcodeRegistry = $opcodeRegistry ?? new OpcodeRegistry();
         $frames = [];
         $split = str_split($this->getPayload(), $frameSize);
-        // 8.1 and ^8.2 return differrently
-        // @phpstan-ignore empty.variable
         if (empty($split)) {
             $split = [''];
         }
