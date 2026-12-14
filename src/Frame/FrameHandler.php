@@ -86,9 +86,11 @@ class FrameHandler implements LoggerAwareInterface, Stringable
         if ($payloadLength > 125) {
             if ($payloadLength === 126) {
                 $data = $this->read(2); // 126: Payload length is a 16-bit unsigned int
+                /** @var int $payloadLength */
                 $payloadLength = current($this->unpack('n', $data));
             } else {
                 $data = $this->read(8); // 127: Payload length is a 64-bit unsigned int
+                /** @var int $payloadLength */
                 $payloadLength = current($this->unpack('J', $data));
             }
         }

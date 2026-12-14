@@ -354,4 +354,36 @@ class FrameHandlerTest extends TestCase
 
         fclose($temp);
     }
+
+    public function testReceivedFrameMemoryLimit(): void
+    {
+        ini_set('memory_limit', '64M');
+
+        $temp = tmpfile();
+
+        $configuration = new Configuration();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new FrameHandler($stream, false, false);
+
+        $this->expectSocketStreamRead()->addAssert(function ($method, $params) {
+            $this->assertEquals(2, $params[0]);
+        })->setReturn(function () {
+            return base64_decode('gX8=');
+        });
+        $this->expectSocketStreamRead()->addAssert(function ($method, $params) {
+            $this->assertEquals(8, $params[0]);
+        })->setReturn(function () {
+            return base64_decode('AAQAAAAAAAA=');
+        });
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionCode(0);
+        $this->expectExceptionMessage("Can not read frame of 1125899906842624 bytes, would exhaust memory");
+        $handler->pull();
+
+        fclose($temp);
+    }
 }

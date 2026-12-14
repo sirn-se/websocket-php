@@ -818,7 +818,20 @@ class ClientTest extends TestCase
             $this->assertInstanceOf(RequestInterface::class, $request);
             $this->assertInstanceOf(ResponseInterface::class, $response);
             $this->assertTrue($client->isRunning());
-            $client->stop();
+        });
+        $handler->withAll(function () use ($client) {
+            $client->onConnect(function ($client, $connection, $response) {
+                $this->assertInstanceOf(Client::class, $client);
+                $this->assertInstanceOf(Connection::class, $connection);
+                $this->assertInstanceOf(ResponseInterface::class, $response);
+                $this->assertTrue($client->isRunning());
+                $client->stop();
+            });
+        }, function (array $errors) {
+            $this->assertEquals(
+                'onConnect() is deprecated and will be removed in v4. Use onHandshake() instead.',
+                $errors[0]->getMessage()
+            );
         });
         $client->onMessage(function ($client, $connection, $message) {
             $this->assertInstanceOf(Client::class, $client);
@@ -1090,7 +1103,7 @@ class ClientTest extends TestCase
         $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
         $client->addMiddleware(new CloseHandler());
         $client->onText(function ($client, $connection, $message) {
-            throw new ReconnectException(uri: new Uri('ws://localhost:8000/my/mock/path'));
+            throw new ReconnectException(new Uri('ws://localhost:8000/my/mock/path'));
         });
         $client->onBinary(function ($client, $connection, $message) {
             $client->disconnect();
@@ -1155,6 +1168,44 @@ class ClientTest extends TestCase
         $this->expectException(Error::class);
         $this->expectExceptionMessage('Class "WebSocket\Test\Client\UnexistingClass" not found');
         $client->start();
+    }
+
+    public function testDeprecatedMeta(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $errorHandler = new ErrorHandler();
+        $errorHandler->withAll(function () use ($client) {
+            $this->assertNull($client->getMeta('metadata'));
+        }, function (array $errors) {
+            $this->assertEquals(
+                'Client.getMeta is deprecated and will be removed in v4.',
+                $errors[0]->getMessage()
+            );
+        });
+
+        $client->disconnect();
+    }
+
+    public function testDeprecatedSetStreamFactory(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $this->expectStreamFactory();
+        $errorHandler = new ErrorHandler();
+        $errorHandler->withAll(function () use ($client) {
+            $factory = new StreamFactory();
+            $this->assertSame($client, $client->setStreamFactory($factory));
+        }, function (array $errors) {
+            $this->assertEquals(
+                'Client.setStreamFactory is deprecated and will be removed in v4.',
+                $errors[0]->getMessage()
+            );
+        });
+
+        $client->disconnect();
     }
 
     public function testExtendTextImplementation(): void
