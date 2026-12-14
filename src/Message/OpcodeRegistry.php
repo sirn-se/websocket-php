@@ -7,10 +7,12 @@
 
 namespace WebSocket\Message;
 
+use DateTimeImmutable;
 use DomainException;
 use InvalidArgumentException;
 use RangeException;
 use ReflectionClass;
+use ReflectionProperty;
 use WebSocket\Exception\BadOpcodeException;
 
 /**
@@ -80,7 +82,10 @@ class OpcodeRegistry
                 parent: Message::class,
             );
         }
-        return $reflector->newInstanceWithoutConstructor();
+        // Constructor is bypassed (implementations may require arguments), so initialize timestamp explicitly
+        $message = $reflector->newInstanceWithoutConstructor();
+        (new ReflectionProperty(Message::class, 'timestamp'))->setValue($message, new DateTimeImmutable());
+        return $message;
     }
 
     /**
