@@ -693,11 +693,8 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      */
     protected function generateKey(): string
     {
-        $key = '';
-        for ($i = 0; $i < 16; $i++) {
-            $key .= chr(rand(33, 126));
-        }
-        return base64_encode($key);
+        // Randomly selected 16-byte value (RFC 6455, section 4.1)
+        return base64_encode(random_bytes(16));
     }
 
     /**

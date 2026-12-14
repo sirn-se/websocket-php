@@ -31,6 +31,7 @@ use Psr\Http\Message\{
     RequestInterface,
     ResponseInterface,
 };
+use ReflectionMethod;
 use Stringable;
 use WebSocket\{
     Client,
@@ -1289,5 +1290,17 @@ class ClientTest extends TestCase
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamClose();
         $client->disconnect();
+    }
+
+    public function testGenerateKey(): void
+    {
+        $client = new Client('ws://localhost:8000/my/mock/path');
+        $method = new ReflectionMethod($client, 'generateKey');
+        $key1 = $method->invoke($client);
+        $key2 = $method->invoke($client);
+        // Base64 encoded 16 byte random value
+        $this->assertEquals(16, strlen(base64_decode($key1, true) ?: ''));
+        $this->assertEquals(16, strlen(base64_decode($key2, true) ?: ''));
+        $this->assertNotEquals($key1, $key2);
     }
 }
