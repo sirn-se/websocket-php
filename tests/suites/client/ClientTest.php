@@ -243,44 +243,44 @@ class ClientTest extends TestCase
             return base64_decode('AAAAAAABAAA=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(65536, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 0, 16374);
+            return substr($payload, 0, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(49162, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 16374, 8192);
+            return substr($payload, 8192, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(40970, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 24566, 8192);
+            return substr($payload, 16384, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(32778, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 32758, 8192);
+            return substr($payload, 24576, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(24586, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 40950, 8192);
+            return substr($payload, 32768, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(16394, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 49142, 8192);
+            return substr($payload, 40960, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(8202, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 57334, 8192);
+            return substr($payload, 49152, 8192);
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(10, $params[0]);
+            $this->assertEquals(8192, $params[0]);
         })->setReturn(function () use ($payload) {
-            return substr($payload, 65526, 10);
+            return substr($payload, 57344, 8192);
         });
         $message = $client->receive();
 
@@ -297,12 +297,11 @@ class ClientTest extends TestCase
     {
         $this->expectWsClientCreate();
         $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+        $client->setFrameSize(8);
 
         $this->expectWsClientConnect();
         $this->expectWsClientPerformHandshake();
         $client->connect();
-
-        $client->setFrameSize(8);
 
         // Sending message
         $this->expectSocketStreamIsConnected();
@@ -819,20 +818,7 @@ class ClientTest extends TestCase
             $this->assertInstanceOf(RequestInterface::class, $request);
             $this->assertInstanceOf(ResponseInterface::class, $response);
             $this->assertTrue($client->isRunning());
-        });
-        $handler->withAll(function () use ($client) {
-            $client->onConnect(function ($client, $connection, $response) {
-                $this->assertInstanceOf(Client::class, $client);
-                $this->assertInstanceOf(Connection::class, $connection);
-                $this->assertInstanceOf(ResponseInterface::class, $response);
-                $this->assertTrue($client->isRunning());
-                $client->stop();
-            });
-        }, function (array $errors) {
-            $this->assertEquals(
-                'onConnect() is deprecated and will be removed in v4. Use onHandshake() instead.',
-                $errors[0]->getMessage()
-            );
+            $client->stop();
         });
         $client->onMessage(function ($client, $connection, $message) {
             $this->assertInstanceOf(Client::class, $client);
@@ -1104,7 +1090,7 @@ class ClientTest extends TestCase
         $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
         $client->addMiddleware(new CloseHandler());
         $client->onText(function ($client, $connection, $message) {
-            throw new ReconnectException(new Uri('ws://localhost:8000/my/mock/path'));
+            throw new ReconnectException(uri: new Uri('ws://localhost:8000/my/mock/path'));
         });
         $client->onBinary(function ($client, $connection, $message) {
             $client->disconnect();
@@ -1169,44 +1155,6 @@ class ClientTest extends TestCase
         $this->expectException(Error::class);
         $this->expectExceptionMessage('Class "WebSocket\Test\Client\UnexistingClass" not found');
         $client->start();
-    }
-
-    public function testDeprecatedMeta(): void
-    {
-        $this->expectWsClientCreate();
-        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
-
-        $errorHandler = new ErrorHandler();
-        $errorHandler->withAll(function () use ($client) {
-            $this->assertNull($client->getMeta('metadata'));
-        }, function (array $errors) {
-            $this->assertEquals(
-                'Client.getMeta is deprecated and will be removed in v4.',
-                $errors[0]->getMessage()
-            );
-        });
-
-        $client->disconnect();
-    }
-
-    public function testDeprecatedSetStreamFactory(): void
-    {
-        $this->expectWsClientCreate();
-        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
-
-        $this->expectStreamFactory();
-        $errorHandler = new ErrorHandler();
-        $errorHandler->withAll(function () use ($client) {
-            $factory = new StreamFactory();
-            $this->assertSame($client, $client->setStreamFactory($factory));
-        }, function (array $errors) {
-            $this->assertEquals(
-                'Client.setStreamFactory is deprecated and will be removed in v4.',
-                $errors[0]->getMessage()
-            );
-        });
-
-        $client->disconnect();
     }
 
     public function testExtendTextImplementation(): void

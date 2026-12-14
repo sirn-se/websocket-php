@@ -154,7 +154,7 @@ default: Phrity\Net\OpcodeRegistry // Default mapping
 ```
 
 By default, opcodes are mapped to built-in classes (text, binary, close, ping, pong).
-With the OpcodeRegistry, the library can be configured to replace or add additional opcode imlementations.
+With the OpcodeRegistry, the library can be configured to replace or add additional opcode implementations.
 
 ```php
 // Configuration instance
