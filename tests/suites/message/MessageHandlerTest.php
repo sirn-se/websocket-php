@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WebSocket\Test\Message;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 use Phrity\Net\Mock\SocketStream;
 use Phrity\Net\Mock\Stack\{
@@ -18,7 +19,10 @@ use Phrity\Net\Mock\Stack\{
 use RuntimeException;
 use Stringable;
 use WebSocket\Configuration;
-use WebSocket\Exception\BadOpcodeException;
+use WebSocket\Exception\{
+    BadOpcodeException,
+    CloseException,
+};
 use WebSocket\Frame\{
     Frame,
     FrameHandler
@@ -338,6 +342,60 @@ class MessageHandlerTest extends TestCase
         $this->expectException(RuntimeException::class);
         $this->expectExceptionMessage("Message larger than max received message size configuration");
         $message = $handler->pull();
+
+        fclose($temp);
+    }
+
+    /**
+     * @return array<string, array{string, int|null, string|null}>
+     */
+    public static function closePayloadDataProvider(): array
+    {
+        return [
+            'empty' => ['', null, null],
+            'normal' => [pack('n', 1000) . 'Bye', null, null],
+            'iana registered' => [pack('n', 1012), null, null],
+            'utf-8 reason' => [pack('n', 1001) . "G\u{00e5}r \u{2713}", null, null],
+            'application min' => [pack('n', 3000), null, null],
+            'private max' => [pack('n', 4999), null, null],
+            'one byte' => ["\x03", 1002, 'Invalid close payload'],
+            'below range' => [pack('n', 999), 1002, 'Invalid close status 999'],
+            'reserved 1004' => [pack('n', 1004), 1002, 'Invalid close status 1004'],
+            'no status 1005' => [pack('n', 1005), 1002, 'Invalid close status 1005'],
+            'abnormal 1006' => [pack('n', 1006), 1002, 'Invalid close status 1006'],
+            'tls 1015' => [pack('n', 1015), 1002, 'Invalid close status 1015'],
+            'unassigned 2000' => [pack('n', 2000), 1002, 'Invalid close status 2000'],
+            'above range' => [pack('n', 5000), 1002, 'Invalid close status 5000'],
+            'invalid utf-8' => [pack('n', 1000) . "\xc3\x28", 1007, 'Invalid UTF-8 in close reason'],
+        ];
+    }
+
+    #[DataProvider('closePayloadDataProvider')]
+    public function testPullClosePayload(string $payload, int|null $status, string|null $error): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $handler = new MessageHandler(new FrameHandler(new SocketStream($temp), false, false));
+
+        $this->expectSocketStreamRead()->setReturn(function () use ($payload) {
+            return pack('CC', 0x88, strlen($payload));
+        });
+        if ($payload !== '') {
+            $this->expectSocketStreamRead()->setReturn(function () use ($payload) {
+                return $payload;
+            });
+        }
+        try {
+            $message = $handler->pull();
+            $this->assertNull($error);
+            $this->assertInstanceOf(Close::class, $message);
+        } catch (CloseException $e) {
+            $this->assertEquals($error, $e->getMessage());
+            $this->assertEquals($status, $e->getCloseStatus());
+        }
 
         fclose($temp);
     }

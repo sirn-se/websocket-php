@@ -27,6 +27,7 @@ use Throwable;
 use WebSocket\Frame\FrameHandler;
 use WebSocket\Http\HttpHandler;
 use WebSocket\Exception\{
+    CloseException,
     ConnectionClosedException,
     ConnectionFailureException,
     ConnectionTimeoutException,
@@ -35,7 +36,8 @@ use WebSocket\Exception\{
 };
 use WebSocket\Message\{
     Message,
-    MessageHandler
+    MessageHandler,
+    Text,
 };
 use WebSocket\Middleware\{
     MiddlewareHandler,
@@ -299,7 +301,12 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
     {
         try {
             /** @throws Throwable */
-            return $this->middlewareHandler->processIncoming($this);
+            $message = $this->middlewareHandler->processIncoming($this);
+            // Validated after middlewares, as text may have been decompressed
+            if ($message instanceof Text && preg_match('//u', $message->getContent()) !== 1) {
+                throw new CloseException('Invalid UTF-8 in text message', status: 1007);
+            }
+            return $message;
         } catch (Throwable $e) {
             $this->throwException($e);
         }

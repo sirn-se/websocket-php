@@ -10,6 +10,7 @@ namespace WebSocket\Message;
 use RuntimeException;
 use Stringable;
 use WebSocket\Configuration;
+use WebSocket\Exception\CloseException;
 use WebSocket\Frame\{
     Frame,
     FrameHandler,
@@ -64,7 +65,10 @@ class MessageHandler implements Stringable
         return $message;
     }
 
-    // Pull message
+    /**
+     * Pull message
+     * @throws CloseException On invalid close message
+     */
     public function pull(): Message
     {
         do {
@@ -100,9 +104,13 @@ class MessageHandler implements Stringable
         $opcode = $frames[0]->getOpcode();
         $message = $this->configuration->getOpcodeRegistry()->createMessage($opcode);
 
-        $message->setPayload(array_reduce($frames, function (string $carry, Frame $item) {
+        $payload = array_reduce($frames, function (string $carry, Frame $item) {
             return $carry . $item->getPayload();
-        }, ''));
+        }, '');
+        if ($message instanceof Close) {
+            $this->validateClosePayload($payload);
+        }
+        $message->setPayload($payload);
         $message->setCompress($frames[0]->getRsv1() ?? false);
         $this->configuration->getLogger()->info("[{scope}] Pulled {message}", [
             'scope' => self::SCOPE,
@@ -112,5 +120,31 @@ class MessageHandler implements Stringable
             'frames' => count($frames),
         ]);
         return $message;
+    }
+
+    /**
+     * Validate received close payload (RFC 6455, section 5.5.1 and 7.4)
+     * @throws CloseException On invalid close payload
+     */
+    private function validateClosePayload(string $payload): void
+    {
+        if ($payload === '') {
+            return; // Status code is optional
+        }
+        if (strlen($payload) === 1) {
+            throw new CloseException('Invalid close payload', status: 1002);
+        }
+        /** @var array{1: int} $unpacked */
+        $unpacked = unpack('n', $payload);
+        $status = $unpacked[1];
+        // Defined by RFC 6455 or registered by IANA, and not reserved for local use (1005, 1006, 1015)
+        $valid = in_array($status, [1000, 1001, 1002, 1003, 1007, 1008, 1009, 1010, 1011, 1012, 1013, 1014])
+            || ($status >= 3000 && $status <= 4999);
+        if (!$valid) {
+            throw new CloseException("Invalid close status {$status}", status: 1002);
+        }
+        if (preg_match('//u', substr($payload, 2)) !== 1) {
+            throw new CloseException('Invalid UTF-8 in close reason', status: 1007);
+        }
     }
 }
