@@ -151,7 +151,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -165,7 +165,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -179,7 +179,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -193,7 +193,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -207,7 +207,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -221,7 +221,7 @@ class ServerTest extends TestCase
         $server->start();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -342,6 +342,45 @@ class ServerTest extends TestCase
         $server->disconnect();
     }
 
+    public function testConnectionsWithSameRemotePort(): void
+    {
+        $this->expectWsServerCreate();
+        $server = new Server(8000, streamFactory: new StreamFactory());
+
+        $server->onHandshake(function ($server, $connection, $request, $response) {
+            $server->stop();
+        });
+
+        $this->expectWsServerSetup(scheme: 'tcp', port: 8000);
+
+        // Accept connection 1
+        $this->expectWsSelectConnections(['server/8000']);
+        $this->expectWsServerAccept(remote: '10.0.0.1:12345');
+        $this->expectWsServerPerformHandshake();
+        $server->start();
+
+        // Accept connection 2, same remote port but different remote host
+        $this->expectSocketStreamIsConnected();
+        $this->expectWsSelectConnections(['server/8000']);
+        $this->expectWsServerAccept(remote: '10.0.0.2:12345');
+        $this->expectWsServerPerformHandshake();
+        $server->start();
+
+        $this->assertEquals(2, $server->getConnectionCount());
+        $this->assertEquals([
+            '*/connection/localhost:8000/10.0.0.1:12345',
+            '*/connection/localhost:8000/10.0.0.2:12345',
+        ], array_keys($server->getConnections()->toArray()));
+
+        $this->expectSocketStreamClose();
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamClose();
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketServerClose();
+        $this->expectStreamCollectionDetach();
+        $server->disconnect();
+    }
+
     public function testShutdown(): void
     {
         $this->expectWsServerCreate();
@@ -349,7 +388,7 @@ class ServerTest extends TestCase
         $server->addMiddleware(new CloseHandler());
 
         $server->onHandshake(function ($server, $connection, $request, $response) {
-            if ($connection->getIdentity() == '*/connection/8000/23456') {
+            if ($connection->getIdentity() == '*/connection/localhost:8000/127.0.0.1:23456') {
                 $server->shutdown();
             }
         });
@@ -383,7 +422,11 @@ class ServerTest extends TestCase
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamIsConnected();
         // The @server handler should be blocked now
-        $this->expectWsSelectConnections(['server/8000', '*/connection/8000/12345', '*/connection/8000/23456']);
+        $this->expectWsSelectConnections([
+            'server/8000',
+            '*/connection/localhost:8000/127.0.0.1:12345',
+            '*/connection/localhost:8000/127.0.0.1:23456',
+        ]);
 
         // Receive close ack connection 1
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
@@ -508,7 +551,7 @@ class ServerTest extends TestCase
         $this->expectWsServerAccept();
         $this->expectWsServerPerformHandshake();
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () use ($server) {
@@ -542,7 +585,7 @@ class ServerTest extends TestCase
         $this->expectWsServerAccept();
         $this->expectWsServerPerformHandshake();
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () use ($server) {
@@ -579,7 +622,7 @@ class ServerTest extends TestCase
         $this->expectWsServerAccept();
         $this->expectWsServerPerformHandshake();
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () use ($server) {
@@ -592,7 +635,7 @@ class ServerTest extends TestCase
 
         // Should be removed and dispatched as disconnected
         $this->assertEquals(0, $server->getConnectionCount());
-        $this->assertEquals(['*/connection/8000/12345'], $disconnected);
+        $this->assertEquals(['*/connection/localhost:8000/127.0.0.1:12345'], $disconnected);
 
         $this->expectSocketServerClose();
         $this->expectStreamCollectionDetach();
@@ -609,7 +652,7 @@ class ServerTest extends TestCase
         $this->expectWsServerAccept();
         $this->expectWsServerPerformHandshake();
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () use ($server) {
@@ -643,7 +686,8 @@ class ServerTest extends TestCase
         $this->expectWsServerAccept();
         $this->expectWsServerPerformHandshake();
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345'])->setReturn(function () use ($server) {
+        $identity = '*/connection/localhost:8000/127.0.0.1:12345';
+        $this->expectWsSelectConnections([$identity])->setReturn(function () use ($server) {
             $server->stop();
             throw new StreamException(1000);
         });
@@ -675,7 +719,7 @@ class ServerTest extends TestCase
         $this->expectWsServerPerformHandshake();
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -776,7 +820,7 @@ class ServerTest extends TestCase
         });
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
@@ -830,7 +874,7 @@ class ServerTest extends TestCase
         });
 
         $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/8000/12345']);
+        $this->expectWsSelectConnections(['*/connection/localhost:8000/127.0.0.1:12345']);
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
