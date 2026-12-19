@@ -94,7 +94,6 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
         $this->middlewareHandler = new MiddlewareHandler($this->messageHandler, $this->httpHandler);
         $this->localName = $this->stream->getLocalName() ?? '<unknown>';
         $this->remoteName = $this->stream->getRemoteName() ?? '<unknown>';
-        // Full local and remote names (address:port), as ports alone are not unique across remote hosts
         $this->identity = "*/connection/{$this->localName}/{$this->remoteName}";
         $this->stream->setTimeout($this->configuration->getTimeout());
     }
