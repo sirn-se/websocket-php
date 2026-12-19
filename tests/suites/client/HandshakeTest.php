@@ -175,7 +175,9 @@ class HandshakeTest extends TestCase
             return "\r\n";
         });
         $this->expectException(HandshakeException::class);
-        $this->expectExceptionMessage('Connection to ws://localhost:8000/my/mock/path failed');
+        $this->expectExceptionMessage(
+            'Connection to ws://localhost:8000/my/mock/path failed: Invalid Upgrade header "Invalid upgrade"'
+        );
         $client->connect();
     }
 
@@ -191,6 +193,9 @@ class HandshakeTest extends TestCase
         });
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "Upgrade: websocket\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "Connection: Upgrade\r\n";
         });
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "Sec-WebSocket-Accept: BAD_KEY\r\n";
@@ -230,5 +235,57 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamClose();
         $client->disconnect();
+    }
+
+    public function testHandshakeConnectionHeaderFailure(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $this->expectWsClientConnect();
+        $this->expectSocketStreamWrite();
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "HTTP/1.1 101 Switching Protocols\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "Upgrade: websocket\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "Sec-WebSocket-Accept: YmysboNHNoWzWVeQpduY7xELjgU=\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "\r\n";
+        });
+        $this->expectException(HandshakeException::class);
+        $this->expectExceptionMessage(
+            'Connection to ws://localhost:8000/my/mock/path failed: Invalid Connection header ""'
+        );
+        $client->connect();
+    }
+
+    public function testHandshakeAcceptHeaderMissingFailure(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $this->expectWsClientConnect();
+        $this->expectSocketStreamWrite();
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "HTTP/1.1 101 Switching Protocols\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "Upgrade: websocket\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "Connection: Upgrade\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "\r\n";
+        });
+        $this->expectException(HandshakeException::class);
+        $this->expectExceptionMessage(
+            'Connection to ws://localhost:8000/my/mock/path failed: Invalid upgrade response'
+        );
+        $client->connect();
     }
 }

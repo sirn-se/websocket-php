@@ -108,7 +108,16 @@ class HttpHandler implements Stringable
     public function push(MessageInterface $message): MessageInterface
     {
         $data = $this->serializer->message($message);
-        $this->stream->write($data);
+        $length = strlen($data);
+        $written = 0;
+        // Stream may accept fewer bytes than provided; continue with remaining data
+        while ($written < $length) {
+            $result = $this->stream->write(substr($data, $written));
+            if ($result < 1) {
+                throw new RuntimeException("Could only write {$written} out of {$length} bytes.");
+            }
+            $written += $result;
+        }
         return $message;
     }
 
