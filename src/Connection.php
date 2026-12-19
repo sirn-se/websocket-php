@@ -96,11 +96,7 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
         $this->middlewareHandler = new MiddlewareHandler($this->messageHandler, $this->httpHandler);
         $this->localName = $this->stream->getLocalName() ?? '<unknown>';
         $this->remoteName = $this->stream->getRemoteName() ?? '<unknown>';
-        $this->identity = sprintf(
-            '*/connection/%s/%s',
-            $this->getIdentityPart($this->localName),
-            $this->getIdentityPart($this->remoteName),
-        );
+        $this->identity = "*/connection/{$this->localName}/{$this->remoteName}";
         $this->stream->setTimeout($this->configuration->getTimeout());
     }
 
@@ -425,11 +421,5 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
             'message' => $e->getMessage(),
         ]);
         throw new ConnectionFailureException();
-    }
-
-    protected function getIdentityPart(string $source): string
-    {
-        preg_match('/([0-9]+)$/', $source, $result);
-        return empty($result) ? $source : array_shift($result);
     }
 }
