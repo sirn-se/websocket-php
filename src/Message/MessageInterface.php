@@ -18,6 +18,8 @@ use WebSocket\Frame\Frame;
  */
 interface MessageInterface extends Stringable
 {
+    public function __construct();
+
     public function getOpcode(): string;
 
     public function getLength(): int;

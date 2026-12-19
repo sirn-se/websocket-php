@@ -7,12 +7,9 @@
 
 namespace WebSocket\Message;
 
-use DateTimeImmutable;
 use DomainException;
 use InvalidArgumentException;
 use RangeException;
-use ReflectionClass;
-use ReflectionProperty;
 use WebSocket\Exception\BadOpcodeException;
 
 /**
@@ -74,17 +71,14 @@ class OpcodeRegistry
                 opcode: $opcode,
             );
         }
-        $reflector = new ReflectionClass($classname);
-        if (!$reflector->isSubclassOf(Message::class)) {
+        $message = new $classname();
+        if (!$message instanceof Message) {
             throw new BadOpcodeException(
                 'Implementation class "{class}" must extend "{parent}"',
-                class: $classname,
+                class: $message::class,
                 parent: Message::class,
             );
         }
-        // Constructor is bypassed (implementations may require arguments), so initialize timestamp explicitly
-        $message = $reflector->newInstanceWithoutConstructor();
-        (new ReflectionProperty(Message::class, 'timestamp'))->setValue($message, new DateTimeImmutable());
         return $message;
     }
 
@@ -107,8 +101,8 @@ class OpcodeRegistry
                 json_encode($classname)
             ));
         }
-        $reflector = new ReflectionClass($classname);
-        if (!$reflector->isSubclassOf(Message::class)) {
+        $message = new $classname();
+        if (!$message instanceof Message) {
             throw new DomainException(sprintf(
                 'Implementation class "%s" must extend "%s"',
                 $classname,
