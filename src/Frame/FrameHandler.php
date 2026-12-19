@@ -108,7 +108,6 @@ class FrameHandler implements Stringable
         }
 
         // Verify masking (RFC 6455, section 5.1)
-        // Not before the whole frame is read, as the close procedure continues reading the stream
         if ($this->pullMaskedRequired && !$masked) {
             $this->configuration->getLogger()->error("[{scope}] Masking required, but frame was unmasked", [
                 'scope' => self::SCOPE,
