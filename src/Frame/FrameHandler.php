@@ -166,11 +166,8 @@ class FrameHandler implements Stringable
 
         // Handle masking.
         if ($this->pushMasked) {
-            // Generate a random mask.
-            $mask = '';
-            for ($i = 0; $i < 4; $i++) {
-                $mask .= chr(rand(0, 255));
-            }
+            // Generate a random mask; must be unpredictable (RFC 6455, section 5.3).
+            $mask = random_bytes(4);
             $data .= $mask;
 
             // Append masked payload to frame.

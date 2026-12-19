@@ -6,6 +6,15 @@
 
  > PHP version `^8.2`
 
+### `4.2.0`
+
+ * Invalid close status closes with 1002 Protocol Error
+ * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
+ * Security setup (@sirn-se)
+ * Mask key improvement (@sirn-se)
+ * Connection identity fix (@sirn-se)
+ * Fix for OpCodeRegistry Message creation (@sirn-se)
+
 ### `4.1.0`
 
  * Max received frame and message size (@sirn-se)
@@ -29,6 +38,11 @@
 ## `v3.8`
 
  > PHP version `^8.1`
+
+### `3.8.2`
+
+ * Read chunks from stream (@sirn-se)
+ * Pre-check memory is assignable (@sirn-se)
 
 ### `3.8.1`
 

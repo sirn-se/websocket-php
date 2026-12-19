@@ -10,7 +10,10 @@ namespace WebSocket\Message;
 use DateTimeImmutable;
 use DateTimeInterface;
 use Stringable;
-use WebSocket\Exception\MessageEncodingException;
+use WebSocket\Exception\{
+    ExceptionInterface,
+    MessageEncodingException,
+};
 use WebSocket\Frame\Frame;
 use WebSocket\Trait\StringableTrait;
 
@@ -84,6 +87,14 @@ abstract class Message implements MessageInterface, Stringable
         if ($compress) {
             throw new MessageEncodingException('Must not compress control message');
         }
+    }
+
+    /**
+     * Validate received message, message types may override with validation
+     * @throws ExceptionInterface On invalid message
+     */
+    public function validate(): void
+    {
     }
 
     /**
