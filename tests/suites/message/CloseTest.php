@@ -11,7 +11,10 @@ namespace WebSocket\Test\Message;
 
 use PHPUnit\Framework\TestCase;
 use Stringable;
-use WebSocket\Exception\MessageEncodingException;
+use WebSocket\Exception\{
+    CloseException,
+    MessageEncodingException,
+};
 use WebSocket\Frame\Frame;
 use WebSocket\Message\{
     Close,
@@ -65,5 +68,28 @@ class CloseTest extends TestCase
         $this->expectException(MessageEncodingException::class);
         $this->expectExceptionMessage('Must not compress control message');
         $message->setCompress(true);
+    }
+
+    public function testValidate(): void
+    {
+        $message = new Close(1000, "G\u{00e5}r");
+        $message->validate();
+        $message->setPayload("\x03");
+        $this->assertEquals(0, $message->getCloseStatus());
+        try {
+            $message->validate();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Invalid close status 0', $e->getMessage());
+            $this->assertEquals(1002, $e->getCloseStatus());
+        }
+        $message = new Close(1000, "\xc3\x28");
+        try {
+            $message->validate();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Invalid UTF-8 in close reason', $e->getMessage());
+            $this->assertEquals(1007, $e->getCloseStatus());
+        }
     }
 }

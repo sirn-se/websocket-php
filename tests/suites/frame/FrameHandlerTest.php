@@ -116,6 +116,37 @@ class FrameHandlerTest extends TestCase
         fclose($temp);
     }
 
+    public function testPushMaskedFrameRandomMask(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new FrameHandler($stream, true, false);
+
+        $masks = [];
+        for ($i = 0; $i < 2; $i++) {
+            $this->expectSocketStreamWrite()->addAssert(function ($method, $params) use (&$masks) {
+                $mask = substr($params[0], 2, 4);
+                $masked = substr($params[0], 6);
+                // Payload unmasked with sent mask equals original
+                $unmasked = '';
+                for ($i = 0; $i < strlen($masked); $i++) {
+                    $unmasked .= $masked[$i] ^ $mask[$i % 4];
+                }
+                $this->assertEquals('Text message', $unmasked);
+                $masks[] = $mask;
+            });
+            $handler->push(new Frame(1, 'Text message', true));
+        }
+        // New random mask for each frame
+        $this->assertNotEquals($masks[0], $masks[1]);
+
+        fclose($temp);
+    }
+
     public function testPullMaskedFrame(): void
     {
         $temp = tmpfile();

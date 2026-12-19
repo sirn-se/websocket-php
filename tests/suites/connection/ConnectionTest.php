@@ -27,6 +27,7 @@ use WebSocket\{
 use WebSocket\Exception\{
     BadOpcodeException,
     BadUriException,
+    CloseException,
     ConnectionClosedException,
     ConnectionFailureException,
     ConnectionTimeoutException
@@ -274,5 +275,47 @@ class ConnectionTest extends TestCase
         $this->expectException(ConnectionClosedException::class);
         $this->expectExceptionMessage('Connection has unexpectedly closed');
         $connection->pullMessage();
+    }
+
+    public function testTextUtf8Validation(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+
+        $this->expectSocketStreamGetLocalName();
+        $this->expectSocketStreamGetRemoteName();
+        $this->expectSocketStreamSetTimeout();
+        $connection = new Connection($stream, false, false);
+
+        // Valid multi-byte UTF-8 text
+        $valid = "K\u{00f6}tt \u{1F600}";
+        $this->expectSocketStreamRead()->setReturn(function () use ($valid) {
+            return pack('CC', 0x81, strlen($valid));
+        });
+        $this->expectSocketStreamRead()->setReturn(function () use ($valid) {
+            return $valid;
+        });
+        $this->assertEquals($valid, $connection->pullMessage()->getContent());
+
+        // Invalid UTF-8 text
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return pack('CC', 0x81, 2);
+        });
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return "\xc3\x28";
+        });
+        try {
+            $connection->pullMessage();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Invalid UTF-8 in text message', $e->getMessage());
+            $this->assertEquals(1007, $e->getCloseStatus());
+        }
+
+        fclose($temp);
     }
 }

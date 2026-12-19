@@ -10,6 +10,7 @@ namespace WebSocket\Message;
 use RuntimeException;
 use Stringable;
 use WebSocket\Configuration;
+use WebSocket\Exception\CloseException;
 use WebSocket\Frame\{
     Frame,
     FrameHandler,
@@ -64,7 +65,10 @@ class MessageHandler implements Stringable
         return $message;
     }
 
-    // Pull message
+    /**
+     * Pull message
+     * @throws CloseException On invalid message
+     */
     public function pull(): Message
     {
         do {
@@ -100,10 +104,13 @@ class MessageHandler implements Stringable
         $opcode = $frames[0]->getOpcode();
         $message = $this->configuration->getOpcodeRegistry()->createMessage($opcode);
 
-        $message->setPayload(array_reduce($frames, function (string $carry, Frame $item) {
+        $payload = array_reduce($frames, function (string $carry, Frame $item) {
             return $carry . $item->getPayload();
-        }, ''));
+        }, '');
+        $message->setPayload($payload);
         $message->setCompress($frames[0]->getRsv1() ?? false);
+        // Validated before middlewares, so invalid close is not echoed by CloseHandler
+        $message->validate();
         $this->configuration->getLogger()->info("[{scope}] Pulled {message}", [
             'scope' => self::SCOPE,
             'message' => $message,

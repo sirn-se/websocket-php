@@ -10,7 +10,6 @@ namespace WebSocket\Message;
 use DomainException;
 use InvalidArgumentException;
 use RangeException;
-use ReflectionClass;
 use WebSocket\Exception\BadOpcodeException;
 
 /**
@@ -72,15 +71,15 @@ class OpcodeRegistry
                 opcode: $opcode,
             );
         }
-        $reflector = new ReflectionClass($classname);
-        if (!$reflector->isSubclassOf(Message::class)) {
+        $message = new $classname();
+        if (!$message instanceof Message) {
             throw new BadOpcodeException(
                 'Implementation class "{class}" must extend "{parent}"',
-                class: $classname,
+                class: $message::class,
                 parent: Message::class,
             );
         }
-        return $reflector->newInstanceWithoutConstructor();
+        return $message;
     }
 
     /**
@@ -102,8 +101,8 @@ class OpcodeRegistry
                 json_encode($classname)
             ));
         }
-        $reflector = new ReflectionClass($classname);
-        if (!$reflector->isSubclassOf(Message::class)) {
+        $message = new $classname();
+        if (!$message instanceof Message) {
             throw new DomainException(sprintf(
                 'Implementation class "%s" must extend "%s"',
                 $classname,

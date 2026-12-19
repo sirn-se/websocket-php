@@ -35,7 +35,7 @@ use WebSocket\Exception\{
 };
 use WebSocket\Message\{
     Message,
-    MessageHandler
+    MessageHandler,
 };
 use WebSocket\Middleware\{
     MiddlewareHandler,
@@ -94,11 +94,7 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
         $this->middlewareHandler = new MiddlewareHandler($this->messageHandler, $this->httpHandler);
         $this->localName = $this->stream->getLocalName() ?? '<unknown>';
         $this->remoteName = $this->stream->getRemoteName() ?? '<unknown>';
-        $this->identity = sprintf(
-            '*/connection/%s/%s',
-            $this->getIdentityPart($this->localName),
-            $this->getIdentityPart($this->remoteName),
-        );
+        $this->identity = "*/connection/{$this->localName}/{$this->remoteName}";
         $this->stream->setTimeout($this->configuration->getTimeout());
     }
 
@@ -299,7 +295,10 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
     {
         try {
             /** @throws Throwable */
-            return $this->middlewareHandler->processIncoming($this);
+            $message = $this->middlewareHandler->processIncoming($this);
+            // Validated again after middlewares, as content may have been decompressed
+            $message->validate();
+            return $message;
         } catch (Throwable $e) {
             $this->throwException($e);
         }
@@ -417,11 +416,5 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
             'message' => $e->getMessage(),
         ]);
         throw new ConnectionFailureException();
-    }
-
-    protected function getIdentityPart(string $source): string
-    {
-        preg_match('/([0-9]+)$/', $source, $result);
-        return empty($result) ? $source : array_shift($result);
     }
 }
