@@ -425,9 +425,19 @@ class FrameHandlerTest extends TestCase
         // Client: push masked, must not receive masked frames
         $handler = new FrameHandler($stream, true, false);
 
-        // Masked frame with 12 byte payload; rejected after header, mask and payload are not read
+        // Masked frame with 12 byte payload; whole frame is read before rejecting
         $this->expectSocketStreamRead()->setReturn(function () {
             return pack('CC', 0x81, 0x80 | 12);
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(4, $params[0]);
+        })->setReturn(function () {
+            return 'mask';
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(12, $params[0]);
+        })->setReturn(function () {
+            return str_repeat('x', 12);
         });
         try {
             $handler->pull();
@@ -451,9 +461,14 @@ class FrameHandlerTest extends TestCase
         // Server: must receive masked frames
         $handler = new FrameHandler($stream, false, true);
 
-        // Unmasked frame with 12 byte payload; rejected after header, payload is not read
+        // Unmasked frame with 12 byte payload; whole frame is read before rejecting
         $this->expectSocketStreamRead()->setReturn(function () {
             return pack('CC', 0x81, 12);
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(12, $params[0]);
+        })->setReturn(function () {
+            return 'Some content';
         });
         try {
             $handler->pull();
