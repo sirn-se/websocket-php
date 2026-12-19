@@ -18,6 +18,7 @@ use Phrity\Net\Mock\Stack\{
 use RuntimeException;
 use Stringable;
 use WebSocket\Configuration;
+use WebSocket\Exception\CloseException;
 use WebSocket\Frame\{
     Frame,
     FrameHandler
@@ -440,6 +441,73 @@ class FrameHandlerTest extends TestCase
         $this->expectExceptionCode(0);
         $this->expectExceptionMessage("Can not read frame of 1125899906842624 bytes, would exhaust memory");
         $handler->pull();
+
+        fclose($temp);
+    }
+
+    public function testPullMaskedFrameNotAllowed(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        // Client: push masked, must not receive masked frames
+        $handler = new FrameHandler($stream, true, false);
+
+        // Masked frame with 12 byte payload; whole frame is read before rejecting
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return pack('CC', 0x81, 0x80 | 12);
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(4, $params[0]);
+        })->setReturn(function () {
+            return 'mask';
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(12, $params[0]);
+        })->setReturn(function () {
+            return str_repeat('x', 12);
+        });
+        try {
+            $handler->pull();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Masking not allowed', $e->getMessage());
+            $this->assertEquals(1002, $e->getCloseStatus());
+        }
+
+        fclose($temp);
+    }
+
+    public function testPullUnmaskedFrameNotAllowed(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        // Server: must receive masked frames
+        $handler = new FrameHandler($stream, false, true);
+
+        // Unmasked frame with 12 byte payload; whole frame is read before rejecting
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return pack('CC', 0x81, 12);
+        });
+        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
+            $this->assertEquals(12, $params[0]);
+        })->setReturn(function () {
+            return 'Some content';
+        });
+        try {
+            $handler->pull();
+            $this->fail('Expected CloseException');
+        } catch (CloseException $e) {
+            $this->assertEquals('Masking required', $e->getMessage());
+            $this->assertEquals(1002, $e->getCloseStatus());
+        }
 
         fclose($temp);
     }

@@ -114,17 +114,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gZM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('IW+Vrg==');
+            return base64_decode('gRM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(19, $params[0]);
         })->setReturn(function () {
-            return base64_decode('cwr2y0gZ/MBGT/SOTArm3UAI8A==');
+            return base64_decode('UmVjZWl2aW5nIGEgbWVzc2FnZQ==');
         });
         $message = $client->receive();
 
@@ -324,47 +319,32 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('AYg=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('aR27Eg==');
+            return base64_decode('AQg=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(8, $params[0]);
         })->setReturn(function () {
-            return base64_decode('JGjXZgA93WA=');
+            return base64_decode('TXVsdGkgZnI=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('AIg=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('3fAuRQ==');
+            return base64_decode('AAg=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(8, $params[0]);
         })->setReturn(function () {
-            return base64_decode('vJdDILOEDjE=');
+            return base64_decode('YWdtZW50IHQ=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gIM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('CTx1wQ==');
+            return base64_decode('gAM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(3, $params[0]);
         })->setReturn(function () {
-            return base64_decode('bE8B');
+            return base64_decode('ZXN0');
         });
         $message = $client->receive();
 
@@ -408,17 +388,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('ios=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('AQEBAQ==');
+            return base64_decode('igs=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(11, $params[0]);
         })->setReturn(function () {
-            return base64_decode('UmRzd2RzIXFob2Y=');
+            return base64_decode('U2VydmVyIHBpbmc=');
         });
         $message = $client->receive();
 
@@ -427,12 +402,7 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('ioA=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('AQEBAQ==');
+            return base64_decode('igA=');
         });
         $message = $client->receive();
 
@@ -441,17 +411,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('iYs=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('tE3AyQ==');
+            return base64_decode('iQs=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(11, $params[0]);
         })->setReturn(function () {
-            return base64_decode('9yGprNo54LndI6c=');
+            return base64_decode('Q2xpZW50IHBpbmc=');
         });
         // Reply to ping
         $this->expectSocketStreamIsWritable();
@@ -463,17 +428,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gZM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('IW+Vrg==');
+            return base64_decode('gRM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(19, $params[0]);
         })->setReturn(function () {
-            return base64_decode('cwr2y0gZ/MBGT/SOTArm3UAI8A==');
+            return base64_decode('UmVjZWl2aW5nIGEgbWVzc2FnZQ==');
         });
         $message = $client->receive();
         $this->assertEquals('Receiving a message', $message->getContent());
@@ -499,17 +459,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('iIk=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('Nk/p9A==');
+            return base64_decode('iAk=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(9, $params[0]);
         })->setReturn(function () {
-            return base64_decode('NaeqmFk8gJpR');
+            return base64_decode('A+hDbG9zaW5n');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamCloseRead();
@@ -574,17 +529,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gZM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('IW+Vrg==');
+            return base64_decode('gRM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(19, $params[0]);
         })->setReturn(function () {
-            return base64_decode('cwr2y0gZ/MBGT/SOTArm3UAI8A==');
+            return base64_decode('UmVjZWl2aW5nIGEgbWVzc2FnZQ==');
         });
         $message = $client->receive();
 
@@ -613,33 +563,23 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('AYg=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('aR27Eg==');
+            return base64_decode('AQg=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(8, $params[0]);
         })->setReturn(function () {
-            return base64_decode('JGjXZgA93WA=');
+            return base64_decode('TXVsdGkgZnI=');
         });
         // Receiving final pong frame
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('ios=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('AQEBAQ==');
+            return base64_decode('igs=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(11, $params[0]);
         })->setReturn(function () {
-            return base64_decode('UmRzd2RzIXFob2Y=');
+            return base64_decode('U2VydmVyIHBpbmc=');
         });
         $message = $client->receive();
         $this->assertEquals('Server ping', $message->getContent());
@@ -649,33 +589,23 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('AIg=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('3fAuRQ==');
+            return base64_decode('AAg=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(8, $params[0]);
         })->setReturn(function () {
-            return base64_decode('vJdDILOEDjE=');
+            return base64_decode('YWdtZW50IHQ=');
         });
         // Receiving final continuation frame for text
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gIM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('CTx1wQ==');
+            return base64_decode('gAM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(3, $params[0]);
         })->setReturn(function () {
-            return base64_decode('bE8B');
+            return base64_decode('ZXN0');
         });
         $message = $client->receive();
         $this->assertEquals('Multi fragment test', $message->getContent());
@@ -685,17 +615,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('iIk=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('Nk/p9A==');
+            return base64_decode('iAk=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(9, $params[0]);
         })->setReturn(function () {
-            return base64_decode('NaeqmFk8gJpR');
+            return base64_decode('A+hDbG9zaW5n');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamCloseRead();
@@ -1066,13 +991,10 @@ class ClientTest extends TestCase
         $this->expectSocketStreamGetMetadata();
         $this->expectWsSelectConnections(['*/connection/127.0.0.1:12345/localhost:8000']);
         $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('iIk=');
+            return base64_decode('iAk=');
         });
         $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('Nk/p9A==');
-        });
-        $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('NaeqmFk8gJpR');
+            return base64_decode('A+hDbG9zaW5n');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamClose();
@@ -1184,17 +1106,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('gZM=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('IW+Vrg==');
+            return base64_decode('gRM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(19, $params[0]);
         })->setReturn(function () {
-            return base64_decode('cwr2y0gZ/MBGT/SOTArm3UAI8A==');
+            return base64_decode('UmVjZWl2aW5nIGEgbWVzc2FnZQ==');
         });
         $message = $client->receive();
         $this->assertInstanceof(CustomMessage::class, $message);
@@ -1251,17 +1168,12 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(2, $params[0]);
         })->setReturn(function () {
-            return base64_decode('g5M=');
-        });
-        $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
-            $this->assertEquals(4, $params[0]);
-        })->setReturn(function () {
-            return base64_decode('IW+Vrg==');
+            return base64_decode('gxM=');
         });
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(19, $params[0]);
         })->setReturn(function () {
-            return base64_decode('cwr2y0gZ/MBGT/SOTArm3UAI8A==');
+            return base64_decode('UmVjZWl2aW5nIGEgbWVzc2FnZQ==');
         });
         $message = $client->receive();
         $this->assertInstanceof(CustomMessage::class, $message);
