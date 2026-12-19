@@ -509,13 +509,13 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(9, $params[0]);
         })->setReturn(function () {
-            return base64_decode('dSOqmFk8gJpR');
+            return base64_decode('NaeqmFk8gJpR');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamCloseRead();
         $this->expectSocketStreamGetMetadata();
         $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
-            $this->assertEquals(base64_decode('iJs='), substr($params[0], 0, 2));
+            $this->assertEquals(base64_decode('iJo='), substr($params[0], 0, 2));
         });
         $this->expectSocketStreamIsReadable();
         $this->expectSocketStreamClose();
@@ -695,13 +695,13 @@ class ClientTest extends TestCase
         $this->expectSocketStreamRead()->addAssert(function (string $method, array $params) {
             $this->assertEquals(9, $params[0]);
         })->setReturn(function () {
-            return base64_decode('dSOqmFk8gJpR');
+            return base64_decode('NaeqmFk8gJpR');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamCloseRead();
         $this->expectSocketStreamGetMetadata();
         $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
-            $this->assertEquals(base64_decode('iJs='), substr($params[0], 0, 2));
+            $this->assertEquals(base64_decode('iJo='), substr($params[0], 0, 2));
         });
         $this->expectSocketStreamIsReadable();
         $this->expectSocketStreamClose();
@@ -1072,7 +1072,7 @@ class ClientTest extends TestCase
             return base64_decode('Nk/p9A==');
         });
         $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('dSOqmFk8gJpR');
+            return base64_decode('NaeqmFk8gJpR');
         });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamClose();

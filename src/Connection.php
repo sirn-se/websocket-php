@@ -35,7 +35,7 @@ use WebSocket\Exception\{
 };
 use WebSocket\Message\{
     Message,
-    MessageHandler
+    MessageHandler,
 };
 use WebSocket\Middleware\{
     MiddlewareHandler,
@@ -295,7 +295,10 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
     {
         try {
             /** @throws Throwable */
-            return $this->middlewareHandler->processIncoming($this);
+            $message = $this->middlewareHandler->processIncoming($this);
+            // Validated again after middlewares, as content may have been decompressed
+            $message->validate();
+            return $message;
         } catch (Throwable $e) {
             $this->throwException($e);
         }
