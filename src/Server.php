@@ -686,7 +686,7 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
                 );
             }
             $keyHeader = trim($request->getHeaderLine('Sec-WebSocket-Key'));
-            if (empty($keyHeader) || strlen(base64_decode($keyHeader)) != 16) {
+            if (empty($keyHeader) || strlen(base64_decode($keyHeader, true) ?: '') != 16) {
                 throw new HandshakeException(
                     'Handshake request with invalid Sec-WebSocket-Key header: "{header}"',
                     request: $request,

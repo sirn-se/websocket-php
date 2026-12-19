@@ -284,6 +284,8 @@ $configuration = $messageHandler->getConfiguration();
 $messageHandler->setConfiguration($configuration);
 ```
 
+The same Configuration instance is shared by Client or Server and all its connections and internal classes;
+changing a setting affects all of them.
 If you need to set configuration on internal classes, best way is to clone the original;
 
 ```php

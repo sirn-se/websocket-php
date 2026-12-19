@@ -443,4 +443,65 @@ class FrameHandlerTest extends TestCase
 
         fclose($temp);
     }
+
+    public function testMaskedFrameRoundTrip(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $pusher = new FrameHandler($stream, true, false);
+        $puller = new FrameHandler($stream, false, true);
+
+        // Payload length not multiple of mask length
+        foreach (['', 'a', 'Hello', str_repeat('Payload ', 100) . 'end'] as $payload) {
+            $data = '';
+            $this->expectSocketStreamWrite()->addAssert(function ($method, $params) use (&$data) {
+                $data = $params[0];
+            });
+            $pusher->push(new Frame(1, $payload, true));
+
+            $offset = 0;
+            $reads = strlen($payload) > 125 ? [2, 2, 4, strlen($payload)] : [2, 4, strlen($payload)];
+            foreach (array_filter($reads) as $length) {
+                $this->expectSocketStreamRead()->setReturn(function () use (&$data, &$offset, $length) {
+                    $read = substr($data, $offset, $length);
+                    $offset += $length;
+                    return $read;
+                });
+            }
+            $this->assertEquals($payload, $puller->pull()->getPayload());
+        }
+
+        fclose($temp);
+    }
+
+    public function testPushPartialWrite(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new FrameHandler($stream, false, false);
+
+        // Stream accepts 5 bytes, then the remaining 9 bytes
+        $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
+            $this->assertEquals(base64_decode('gQxUZXh0IG1lc3NhZ2U='), $params[0]);
+        })->setReturn(function () {
+            return 5;
+        });
+        $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
+            $this->assertEquals(' message', substr($params[0], 1));
+            $this->assertEquals(9, strlen($params[0]));
+        })->setReturn(function () {
+            return 9;
+        });
+        $this->assertEquals(14, $handler->push(new Frame(1, 'Text message', true)));
+
+        fclose($temp);
+    }
 }

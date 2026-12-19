@@ -388,7 +388,6 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
         // External exceptions are converted to internal
         if ($this->isConnected()) {
             $meta = $this->stream->getMetadata();
-            $json = json_encode($meta);
             if (!empty($meta['timed_out'])) {
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
                     'scope' => self::SCOPE,

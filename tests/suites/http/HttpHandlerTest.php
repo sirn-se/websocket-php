@@ -280,4 +280,52 @@ class HttpHandlerTest extends TestCase
 
         fclose($temp);
     }
+
+    public function testPushPartialWrite(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new HttpHandler($stream);
+
+        $response = $this->psrFactory->createResponse(200);
+        // Stream accepts 10 bytes, then the remaining 9 bytes
+        $this->expectSocketStreamWrite()->setReturn(function () {
+            return 10;
+        });
+        $this->expectSocketStreamWrite()->addAssert(function ($method, $params) {
+            $this->assertEquals("00 OK\r\n\r\n", $params[0]);
+        })->setReturn(function () {
+            return 9;
+        });
+        $this->assertSame($response, $handler->push($response));
+
+        fclose($temp);
+    }
+
+    public function testPushWriteError(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new HttpHandler($stream);
+
+        $this->expectSocketStreamWrite()->setReturn(function () {
+            return 10;
+        });
+        $this->expectSocketStreamWrite()->setReturn(function () {
+            return 0;
+        });
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Could only write 10 out of 19 bytes.');
+        $handler->push($this->psrFactory->createResponse(200));
+
+        fclose($temp);
+    }
 }

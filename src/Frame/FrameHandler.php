@@ -100,10 +100,8 @@ class FrameHandler implements Stringable
         if ($payloadLength > 0) {
             $data = $this->read($payloadLength);
             if ($masked) {
-                // Unmask payload.
-                for ($i = 0; $i < $payloadLength; $i++) {
-                    $payload .= ($data[$i] ^ $maskingKey[$i % 4]);
-                }
+                // Unmask payload; string XOR is truncated to shortest operand
+                $payload = $data ^ str_repeat($maskingKey, intdiv($payloadLength + 3, 4));
             } else {
                 $payload = $data;
             }
@@ -160,10 +158,8 @@ class FrameHandler implements Stringable
             $mask = random_bytes(4);
             $data .= $mask;
 
-            // Append masked payload to frame.
-            for ($i = 0; $i < $payloadLength; $i++) {
-                $data .= $payload[$i] ^ $mask[$i % 4];
-            }
+            // Append masked payload to frame; string XOR is truncated to shortest operand
+            $data .= $payload ^ str_repeat($mask, intdiv($payloadLength + 3, 4));
         } else {
             // Append payload as-is to frame.
             $data .= $payload;
@@ -210,9 +206,14 @@ class FrameHandler implements Stringable
     private function write(string $data): int
     {
         $length = strlen($data);
-        $written = $this->stream->write($data);
-        if ($written < $length) {
-            throw new RuntimeException("Could only write {$written} out of {$length} bytes.");
+        $written = 0;
+        // Stream may accept fewer bytes than provided; continue with remaining data
+        while ($written < $length) {
+            $result = $this->stream->write(substr($data, $written));
+            if ($result < 1) {
+                throw new RuntimeException("Could only write {$written} out of {$length} bytes.");
+            }
+            $written += $result;
         }
         return $written;
     }
