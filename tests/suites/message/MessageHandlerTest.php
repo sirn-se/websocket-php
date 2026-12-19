@@ -358,7 +358,7 @@ class MessageHandlerTest extends TestCase
             'utf-8 reason' => [pack('n', 1001) . "G\u{00e5}r \u{2713}", null, null],
             'application min' => [pack('n', 3000), null, null],
             'private max' => [pack('n', 4999), null, null],
-            'one byte' => ["\x03", 1002, 'Invalid close payload'],
+            'one byte' => ["\x03", 1002, 'Invalid close status 0'],
             'below range' => [pack('n', 999), 1002, 'Invalid close status 999'],
             'reserved 1004' => [pack('n', 1004), 1002, 'Invalid close status 1004'],
             'no status 1005' => [pack('n', 1005), 1002, 'Invalid close status 1005'],

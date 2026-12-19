@@ -9,7 +9,10 @@ namespace WebSocket\Message;
 
 use DateTimeInterface;
 use Stringable;
-use WebSocket\Exception\MessageEncodingException;
+use WebSocket\Exception\{
+    ExceptionInterface,
+    MessageEncodingException,
+};
 use WebSocket\Frame\Frame;
 
 /**
@@ -40,6 +43,9 @@ interface MessageInterface extends Stringable
 
     /** @throws MessageEncodingException */
     public function setCompress(bool $compress): void;
+
+    /** @throws ExceptionInterface */
+    public function validate(): void;
 
     /**
      * @param int<1, max> $frameSize

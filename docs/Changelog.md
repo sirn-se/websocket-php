@@ -8,6 +8,8 @@
 
 ### `4.2.0`
 
+ * Invalid close status closes with 1002 Protocol Error
+ * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
  * Security setup (@sirn-se)
  * Mask key improvement (@sirn-se)
  * Connection identity fix (@sirn-se)

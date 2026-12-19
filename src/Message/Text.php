@@ -7,6 +7,8 @@
 
 namespace WebSocket\Message;
 
+use WebSocket\Exception\CloseException;
+
 /**
  * WebSocket\Message\Text class.
  * A Text WebSocket message.
@@ -23,5 +25,17 @@ class Text extends Message
     public function setCompress(bool $compress): void
     {
         $this->compress = $compress;
+    }
+
+    /**
+     * Validate text encoding (RFC 6455, section 8.1)
+     * Compressed content is validated once decompressed.
+     * @throws CloseException On invalid UTF-8
+     */
+    public function validate(): void
+    {
+        if (!$this->compress && preg_match('//u', $this->content) !== 1) {
+            throw new CloseException('Invalid UTF-8 in text message', status: 1007);
+        }
     }
 }
