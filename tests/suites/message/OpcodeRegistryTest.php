@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 namespace WebSocket\Test\Message;
 
+use DateTimeImmutable;
 use DomainException;
 use PHPUnit\Framework\TestCase;
 use RangeException;
@@ -48,6 +49,14 @@ class OpcodeRegistryTest extends TestCase
         $opcodeRegistry->register(3, Text::class);
         $this->assertInstanceOf(Text::class, $opcodeRegistry->createMessage(2));
         $this->assertInstanceOf(Text::class, $opcodeRegistry->createMessage(3));
+    }
+
+    public function testCreatedMessageHasTimestamp(): void
+    {
+        $opcodeRegistry = new OpcodeRegistry();
+        foreach ([1, 2, 8, 9, 10] as $opcode) {
+            $this->assertInstanceOf(DateTimeImmutable::class, $opcodeRegistry->createMessage($opcode)->getTimestamp());
+        }
     }
 
     public function testRegisterInvalidOpcode(): void
