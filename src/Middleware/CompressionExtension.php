@@ -126,7 +126,9 @@ class CompressionExtension implements
             && $message->isCompressed()
             && $compressor = $connection->getMeta('compressionExtension.compressor')
         ) {
-            $message = $compressor->decompress($message, $connection->getMeta('compressionExtension.configuration'));
+            $configuration = $connection->getMeta('compressionExtension.configuration');
+            $configuration->maxReceivedMessageSize = $connection->getConfiguration()->getMaxReceivedMessageSize();
+            $message = $compressor->decompress($message, $configuration);
         }
         return $message;
     }

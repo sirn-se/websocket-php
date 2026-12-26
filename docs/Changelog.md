@@ -9,6 +9,7 @@
 ### `4.1.1`
 
  * Handle malformed HTTP message (@sirn-se)
+ * Max received size on decompressed messages (@sirn-se)
 
 ### `4.1.0`
 
