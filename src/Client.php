@@ -286,6 +286,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      */
     public function start(int|float|null $timeout = null): void
     {
+echo "--- start \n";
         // Check if running
         if ($this->running) {
             $this->configuration->getLogger()->warning("[{scope}] Client is already running", [
@@ -305,55 +306,24 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
 
         // Run handler
         while ($this->running) {
+echo "--- running \n";
             try {
                 // Run attached handlers on selected streams
                 $this->runner->handle($timeout ?? $this->configuration->getTimeout());
-
+/*
                 if (!$connection->isConnected()) {
                     $this->running = false;
                 }
+
                 $connection->tick();
                 $this->dispatch('tick', [$this]);
-            } catch (CloseException $e) {
-                // Close connection
-                $connection->close($e->getCloseStatus(), $e->getMessage());
-                $this->configuration->getLogger()->error("[{scope}] {message}", [
-                    'scope' => self::SCOPE,
-                    'client' => $this->identity,
-                    'connection' => $connection->getIdentity(),
-                    'exception' => $e,
-                    'message' => $e->getMessage(),
-                ]);
-                $this->dispatch('error', [$this, $connection, $e]);
-            } catch (ReconnectException $e) {
-                // Reconnect connection
-                $reconnect = true;
-                if ($uri = $e->getUri()) {
-                    $this->socketUri = $uri;
-                }
-                $connection->close();
-                $this->configuration->getLogger()->error("[{scope}] {message}", [
-                    'scope' => self::SCOPE,
-                    'client' => $this->identity,
-                    'connection' => $connection->getIdentity(),
-                    'exception' => $e,
-                    'message' => $e->getMessage(),
-                ]);
-                $this->dispatch('error', [$this, $connection, $e]);
-            } catch (ExceptionInterface $e) {
-                $this->disconnect();
-                $this->running = false;
+*/
 
-                // Low-level error
-                $this->configuration->getLogger()->error("[{scope}] {message}", [
-                    'scope' => self::SCOPE,
-                    'client' => $this->identity,
-                    'connection' => $connection->getIdentity(),
-                    'exception' => $e,
-                    'message' => $e->getMessage(),
-                ]);
-                $this->dispatch('error', [$this, null, $e]);
+
+
             } catch (Throwable $e) {
+                echo "OUTER {$e->getMessage()} \n $e \n";
+
                 $this->disconnect();
                 $this->running = false;
 
@@ -434,8 +404,10 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      * Connect to server and perform upgrade.
      * @throws ClientException On failed connection
      */
+private $reconnect = false;
     public function connect(): void
     {
+//echo "--- connect \n";
         $this->disconnect();
         $this->connections->reset();
 
@@ -468,13 +440,46 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
         $this->connections->attach($connection);
 
         $this->runner->attach($connection, function (Runner $runner, Connection $connection) {
+//echo "--- onSelect \n";
+
             try {
-                // Read from connection
-                $message = $connection->pullMessage();
-                $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
-                $this->dispatch('message', [$this, $connection, $message]);
-            } catch (MessageLevelInterface $e) {
-                // Error, but keep connection open
+                try {
+                    // Read from connection
+                    $message = $connection->pullMessage();
+                    $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
+                    $this->dispatch('message', [$this, $connection, $message]);
+
+                } catch (MessageLevelInterface $e) {
+                    // Error, but keep connection open
+                    $this->configuration->getLogger()->error("[{scope}] {message}", [
+                        'scope' => self::SCOPE,
+                        'client' => $this->identity,
+                        'connection' => $connection->getIdentity(),
+                        'exception' => $e,
+                        'message' => $e->getMessage(),
+                    ]);
+                    $this->dispatch('error', [$this, $connection, $e]);
+                } catch (ConnectionLevelInterface $e) {
+                    // Error, disconnect connection
+                    $this->disconnect();
+                    $this->configuration->getLogger()->error("[{scope}] {message}", [
+                        'scope' => self::SCOPE,
+                        'client' => $this->identity,
+                        'connection' => $connection->getIdentity(),
+                        'exception' => $e,
+                        'message' => $e->getMessage(),
+                    ]);
+                    $this->dispatch('error', [$this, $connection, $e]);
+                }
+                if (!$connection->isConnected()) {
+                    $this->disconnect();
+                    $this->running = false;
+                }
+                $connection->tick();
+                $this->dispatch('tick', [$this]);
+            } catch (CloseException $e) {
+                // Close connection
+                $connection->close($e->getCloseStatus(), $e->getMessage());
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
                     'scope' => self::SCOPE,
                     'client' => $this->identity,
@@ -483,9 +488,26 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                     'message' => $e->getMessage(),
                 ]);
                 $this->dispatch('error', [$this, $connection, $e]);
-            } catch (ConnectionLevelInterface $e) {
-                // Error, disconnect connection
+            } catch (ReconnectException $e) {
+                // Reconnect connection
+                $this->reconnect = true;
+                if ($uri = $e->getUri()) {
+                    $this->socketUri = $uri;
+                }
+                $connection->close();
+                $this->configuration->getLogger()->error("[{scope}] {message}", [
+                    'scope' => self::SCOPE,
+                    'client' => $this->identity,
+                    'connection' => $connection->getIdentity(),
+                    'exception' => $e,
+                    'message' => $e->getMessage(),
+                ]);
+                $this->dispatch('error', [$this, $connection, $e]);
+            } catch (ExceptionInterface $e) {
                 $this->disconnect();
+                $this->running = false;
+
+                // Low-level error
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
                     'scope' => self::SCOPE,
                     'client' => $this->identity,
@@ -493,7 +515,11 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                     'exception' => $e,
                     'message' => $e->getMessage(),
                 ]);
-                $this->dispatch('error', [$this, $connection, $e]);
+                $this->dispatch('error', [$this, null, $e]);
+            }
+            if ($this->reconnect && !$connection->isConnected()) {
+                $this->reconnect = false;
+                $this->running = true;
             }
         }, $connection->getIdentity());
 
