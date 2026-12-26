@@ -91,7 +91,7 @@ class HttpHandler implements Stringable
                 }
             }
         }
-        if ($message instanceof RequestInterface) {
+        if ($message instanceof RequestInterface && $message->getHeaderLine('Host') !== '') {
             $scheme = $this->ssl ? 'wss' : 'ws';
             $uri = $this->httpFactory->createUri("{$scheme}://{$message->getHeaderLine('Host')}{$path}");
             $message = $message->withUri($uri, true);

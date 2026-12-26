@@ -6,6 +6,10 @@
 
  > PHP version `^8.2`
 
+### `4.1.1`
+
+ * Handle malformed HTTP message (@sirn-se)
+
 ### `4.1.0`
 
  * Max received frame and message size (@sirn-se)
