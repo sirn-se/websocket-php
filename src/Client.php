@@ -633,8 +633,14 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
         try {
             /** @var RequestInterface */
             $request = $connection->pushHttp($request);
-            /** @var ResponseInterface */
             $response = $connection->pullHttp();
+
+            if (!$response instanceof ResponseInterface) {
+                throw new HandshakeException(
+                    'Connection to {request.uri} failed: Not a HTTP response',
+                    request: $request,
+                );
+            }
             if ($response->getStatusCode() != 101) {
                 throw new HandshakeException(
                     'Invalid status code {response.statusCode}',

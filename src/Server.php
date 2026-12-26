@@ -646,8 +646,10 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
         $exception = null;
 
         // Read handshake request
-        /** @var ServerRequestInterface */
         $request = $connection->pullHttp();
+        if (!$request instanceof ServerRequestInterface) {
+            throw new HandshakeException('Handshake request is not a HTTP request');
+        }
 
         // Verify handshake request
         try {

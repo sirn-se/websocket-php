@@ -18,6 +18,11 @@
  * Connection identity fix (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
 
+### `4.1.1`
+
+ * Handle malformed HTTP message (@sirn-se)
+ * Max received size on decompressed messages (@sirn-se)
+
 ### `4.1.0`
 
  * Max received frame and message size (@sirn-se)
@@ -41,6 +46,10 @@
 ## `v3.8`
 
  > PHP version `^8.1`
+
+### `3.8.3`
+
+ * Handle malformed HTTP message (@sirn-se)
 
 ### `3.8.2`
 

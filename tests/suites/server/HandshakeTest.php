@@ -498,4 +498,30 @@ class HandshakeTest extends TestCase
         $this->expectStreamCollectionDetach();
         $server->disconnect();
     }
+
+    public function testHandshakeNotRequestFailure(): void
+    {
+        $this->expectWsServerCreate();
+        $server = new Server(8000, streamFactory: new StreamFactory());
+
+        $this->expectWsServerSetup(scheme: 'tcp', port: 8000);
+        $this->expectWsSelectConnections(['server/8000']);
+        $this->expectWsServerAccept()->addAssert(function ($method, $params) use ($server) {
+            $server->stop();
+        });
+
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "HTTP/1.1 101 Switching Protocols\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "\r\n";
+        });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamClose();
+        $server->start();
+
+        $this->expectSocketServerClose();
+        $this->expectStreamCollectionDetach();
+        $server->disconnect();
+    }
 }
