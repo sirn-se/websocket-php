@@ -231,4 +231,23 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamClose();
         $client->disconnect();
     }
+
+    public function testHandshakeNoResponseFailure(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $this->expectWsClientConnect();
+        $this->expectSocketStreamWrite();
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "GET / HTTP/1.1\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "\r\n";
+        });
+
+        $this->expectException(HandshakeException::class);
+        $this->expectExceptionMessage('Connection to \'ws://localhost:8000/my/mock/path\' failed');
+        $client->connect();
+    }
 }

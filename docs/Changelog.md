@@ -6,6 +6,11 @@
 
  > PHP version `^8.1`
 
+### `3.8.3`
+
+ * Handle malformed HTTP message (@sirn-se)
+ * Max received size on decompressed messages (@sirn-se)
+
 ### `3.8.2`
 
  * Read chunks from stream (@sirn-se)

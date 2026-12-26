@@ -676,8 +676,10 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
         $exception = null;
 
         // Read handshake request
-        /** @var ServerRequestInterface */
         $request = $connection->pullHttp();
+        if (!$request instanceof ServerRequestInterface) {
+            throw new HandshakeException('Handshake request is not a HTTP request');
+        }
 
         // Verify handshake request
         try {
@@ -740,10 +742,12 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
         }
 
         // Respond to handshake
-        /** @var ResponseInterface */
-        $response = $connection->pushHttp($response);
-        if ($response->getStatusCode() != 101) {
-            $exception = new HandshakeException("Invalid status code {$response->getStatusCode()}", $response);
+        if ($response instanceof ResponseInterface) {
+            /** @var ResponseInterface $response */
+            $response = $connection->pushHttp($response);
+            if ($response->getStatusCode() != 101) {
+                $exception = new HandshakeException("Invalid status code {$response->getStatusCode()}", $response);
+            }
         }
 
         if ($exception) {

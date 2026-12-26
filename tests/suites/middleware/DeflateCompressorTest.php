@@ -20,6 +20,7 @@ use RangeException;
 use RuntimeException;
 use Stringable;
 use WebSocket\Connection;
+use WebSocket\Message\Text;
 use WebSocket\Middleware\CompressionExtension;
 use WebSocket\Middleware\CompressionExtension\DeflateCompressor;
 use WebSocket\Test\MockStreamTrait;
@@ -42,6 +43,7 @@ class DeflateCompressorTest extends TestCase
 
     public function tearDown(): void
     {
+        ini_restore('memory_limit');
         $this->tearDownStack();
     }
 
@@ -740,6 +742,31 @@ class DeflateCompressorTest extends TestCase
         $this->assertSame(15, $configuration->serverMaxWindowBits);
     }
 
+    public function testFailedDecompression(): void
+    {
+        $compressor = new DeflateCompressor();
+        $configuration = $compressor->getConfiguration('', false);
+        $message = new Text('Not compressed');
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('DeflateCompressor could not decompress message.');
+        $compressor->decompress($message, $configuration);
+    }
+
+    public function testDecompressedMaxSizeExceeded(): void
+    {
+        $compressor = new DeflateCompressor();
+        $configuration = $compressor->getConfiguration('', false);
+        /** @var string $payload */
+        $payload = file_get_contents(__DIR__ . '/../../mock/payload.65536.txt');
+        $message = new Text($payload);
+        $message = $compressor->compress($message, $compressor->getConfiguration('', false));
+
+        ini_set('memory_limit', memory_get_usage(true) + 1024);
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Decompressed message too large');
+        $compressor->decompress($message, $configuration);
+    }
 
     /**
      * PhpStan cannot resolve otherwise
