@@ -70,15 +70,13 @@ class Service implements LoggerAwareInterface, Stringable
 
     // Internal resources
     private StreamFactory $streamFactory;
-    private SocketServer|null $server = null;
+    private HttpFactory $httpFactory;
     private Runner $runner;
 
     private bool $running = false;
     /** @var array<MiddlewareInterface> $middlewares */
     private array $middlewares = [];
-    private HttpFactory $httpFactory;
-
-
+    /** @var array<Client> $clients */
     private array $clients = [];
 
 
@@ -96,9 +94,9 @@ class Service implements LoggerAwareInterface, Stringable
         HttpFactory|null $httpFactory = null,
         Runner|null $runner = null,
     ) {
+        $this->initConfiguration($configuration);
         $this->streamFactory = $streamFactory ?? new StreamFactory();
         $this->httpFactory = $httpFactory ?? new DefaultHttpFactory();
-        $this->initConfiguration($configuration);
         $this->runner = $runner ?? new Runner($this->streamFactory);
     }
 
@@ -114,9 +112,11 @@ class Service implements LoggerAwareInterface, Stringable
 
     /* ---------- Service creators --------------------------------------------------------------------------------- */
 
-    public function addClient(
-        UriInterface|string $uri,
-    ): Client {
+    /**
+     * Create client and add to service.
+     */
+    public function addClient(UriInterface|string $uri): Client
+    {
         $client = new Client(
             $uri,
             $this->configuration,
@@ -124,41 +124,41 @@ class Service implements LoggerAwareInterface, Stringable
             $this->httpFactory,
             $this->runner,
         );
+        foreach ($this->middlewares as $middleware) {
+            $client->addMiddleware($middleware);
+        }
         $this->clients[] = $client;
-        $this->configuration->getLogger()->info('[{scope}] Add {client} to service', [
+        $this->configuration->getLogger()->info('[{scope}] Added {client} to service', [
             'scope' => self::SCOPE,
             'client' => $client->getIdentity(),
         ]);
         return $client;
     }
 
-    public function removeClient(Client $client, bool $close = false): void
+    /**
+     * Close client and remove from service.
+     * @param int<0, 4999> $closeStatus Default is 1001 "Going away"
+     */
+    public function removeClient(Client $client, int $closeStatus = 1001): void
     {
+echo "remove $client \n";
         $index = array_search($client, $this->clients, true);
-        unset($this->clients[$index]);
-        if ($close && $client->isConnected()) {
-            $client->close();
+        if ($index === false) {
+            return;
         }
-        $this->configuration->getLogger()->info('[{scope}] Remove {client} from service', [
+        unset($this->clients[$index]);
+        if ($client->isConnected()) {
+            $client->close($closeStatus);
+        }
+        $this->configuration->getLogger()->info('[{scope}] Removed {client} from service', [
             'scope' => self::SCOPE,
             'client' => $client->getIdentity(),
+            'client' => $closeStatus,
         ]);
     }
 
 
-
     /* ---------- Configuration ------------------------------------------------------------------------------------ */
-
-    /**
-     * Set HTTP factory to use.
-     * @param HttpFactory $httpFactory
-     * @return self
-     */
-    public function setHttpFactory(HttpFactory $httpFactory): self
-    {
-        $this->httpFactory = $httpFactory;
-        return $this;
-    }
 
     /**
      * Set logger.
@@ -171,75 +171,6 @@ class Service implements LoggerAwareInterface, Stringable
     }
 
     /**
-     * Set timeout.
-     * @param int<0, max>|float $timeout Timeout in seconds
-     * @return self
-     * @throws InvalidArgumentException If invalid timeout provided
-     * @deprecated Will be removed in future version, set on Configuration instead
-     */
-    public function setTimeout(int|float $timeout): self
-    {
-        $this->configuration->setTimeout($timeout);
-        return $this;
-    }
-
-    /**
-     * Get timeout.
-     * @return int<0, max>|float Timeout in seconds
-     * @deprecated Will be removed in future version, get from Configuration instead
-     */
-    public function getTimeout(): int|float
-    {
-        return $this->configuration->getTimeout();
-    }
-
-    /**
-     * Set frame size.
-     * @param int<1, max> $frameSize Frame size in bytes
-     * @return self
-     * @throws InvalidArgumentException If invalid frameSize provided
-     * @deprecated Will be removed in future version, set on Configuration instead
-     */
-    public function setFrameSize(int $frameSize): self
-    {
-        $this->configuration->setFrameSize($frameSize);
-        return $this;
-    }
-
-    /**
-     * Get frame size.
-     * @return int Frame size in bytes
-     * @deprecated Will be removed in future version, get from Configuration instead
-     */
-    public function getFrameSize(): int
-    {
-        return $this->configuration->getFrameSize();
-    }
-
-    /**
-     * Set stream context.
-     * @param Context $context Context
-     * @see https://www.php.net/manual/en/context.php
-     * @return self
-     * @deprecated Will be removed in future version, set on Configuration instead
-     */
-    public function setContext(Context $context): self
-    {
-        $this->configuration->setContext($context);
-        return $this;
-    }
-
-    /**
-     * Get current stream context.
-     * @return Context
-     * @deprecated Will be removed in future version, get from Configuration instead
-     */
-    public function getContext(): Context
-    {
-        return $this->configuration->getContext();
-    }
-
-    /**
      * Add a middleware.
      * @param MiddlewareInterface $middleware
      * @return self
@@ -247,8 +178,8 @@ class Service implements LoggerAwareInterface, Stringable
     public function addMiddleware(MiddlewareInterface $middleware): self
     {
         $this->middlewares[] = $middleware;
-        $this->connections->walk(function (Connection $connection) use ($middleware) {
-            $connection->addMiddleware($middleware);
+        array_walk($this->clients, function (Client $client) use ($middleware) {
+            $client->addMiddleware($middleware);
         });
         return $this;
     }
@@ -270,29 +201,35 @@ echo "+++ start \n";
             ]);
             return;
         }
-        foreach ($this->clients as $client) {
-            if (!$client->isConnected()) {
-                $client->connect();
-            }
-        }
 
         $this->running = true;
         $this->configuration->getLogger()->info("[{scope}] Service is running", [
             'scope' => self::SCOPE,
         ]);
 
-//        $connection = $this->connection();
+        foreach ($this->clients as $client) {
+            if (!$client->isConnected()) {
+echo " -- connect $client ".json_encode($this->isRunning())."\n";
+                $client->connect();
+echo " -- connected $client \n";
+            }
+        }
+
+
 
         // Run handler
         while ($this->running) {
 echo count($this->clients) ." +++ running \n";
 
             try {
+echo " -- handling \n";
                 // Run attached handlers on selected streams
                 $this->runner->handle($timeout ?? $this->configuration->getTimeout());
                 $this->dispatch('tick', [$this]);
+echo " -- handled \n";
 
             } catch (Throwable $e) {
+echo " -- error \n";
                 $this->disconnect();
                 $this->running = false;
 
@@ -316,6 +253,7 @@ echo count($this->clients) ." +++ running \n";
      */
     public function stop(): void
     {
+echo "+++ stop \n";
         $this->running = false;
         $this->configuration->getLogger()->info("[{scope}] Service is stopped", [
             'scope' => self::SCOPE,
@@ -344,8 +282,9 @@ echo count($this->clients) ." +++ running \n";
             'scope' => self::SCOPE,
         ]);
         foreach ($this->clients as $client) {
-            $this->removeClient($client, true);
+            $this->removeClient($client, $closeStatus);
         }
+        $this->start();
     }
 
     /**
@@ -363,6 +302,8 @@ echo count($this->clients) ." +++ running \n";
         ]);
     }
 
-
-    /* ---------- Internal helper methods -------------------------------------------------------------------------- */
+    public function getClientCount(): int
+    {
+        return count($this->clients);
+    }
 }

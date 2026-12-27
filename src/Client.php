@@ -286,7 +286,6 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      */
     public function start(int|float|null $timeout = null): void
     {
-echo "--- start \n";
         // Check if running
         if ($this->running) {
             $this->configuration->getLogger()->warning("[{scope}] Client is already running", [
@@ -306,7 +305,6 @@ echo "--- start \n";
 
         // Run handler
         while ($this->running) {
-echo "--- running \n";
             try {
                 // Run attached handlers on selected streams
                 $this->runner->handle($timeout ?? $this->configuration->getTimeout());
@@ -322,8 +320,6 @@ echo "--- running \n";
 
 
             } catch (Throwable $e) {
-                echo "OUTER {$e->getMessage()} \n $e \n";
-
                 $this->disconnect();
                 $this->running = false;
 
@@ -407,7 +403,6 @@ echo "--- running \n";
 private $reconnect = false;
     public function connect(): void
     {
-//echo "--- connect \n";
         $this->disconnect();
         $this->connections->reset();
 
@@ -434,13 +429,12 @@ private $reconnect = false;
                 'exception' => $e,
                 'message' => $e->getMessage(),
             ]);
-            throw new ClientException('Could not connect to {uri}', uri: $hostUri);
+            throw new ClientException('Could not connect to {uri}', previous: $e, uri: $hostUri);
         }
         $connection = $this->connections->create($stream, $hostUri->getScheme() === 'ssl');
         $this->connections->attach($connection);
 
         $this->runner->attach($connection, function (Runner $runner, Connection $connection) {
-//echo "--- onSelect \n";
 
             try {
                 try {
@@ -471,6 +465,7 @@ private $reconnect = false;
                     ]);
                     $this->dispatch('error', [$this, $connection, $e]);
                 }
+
                 if (!$connection->isConnected()) {
                     $this->disconnect();
                     $this->running = false;
@@ -489,6 +484,7 @@ private $reconnect = false;
                 ]);
                 $this->dispatch('error', [$this, $connection, $e]);
             } catch (ReconnectException $e) {
+echo "--- ReconnectException \n";
                 // Reconnect connection
                 $this->reconnect = true;
                 if ($uri = $e->getUri()) {
@@ -503,6 +499,7 @@ private $reconnect = false;
                     'message' => $e->getMessage(),
                 ]);
                 $this->dispatch('error', [$this, $connection, $e]);
+echo "--- ReconnectException done \n";
             } catch (ExceptionInterface $e) {
                 $this->disconnect();
                 $this->running = false;
@@ -517,7 +514,9 @@ private $reconnect = false;
                 ]);
                 $this->dispatch('error', [$this, null, $e]);
             }
+var_dump($this->reconnect, $connection->isConnected());
             if ($this->reconnect && !$connection->isConnected()) {
+echo "--- reconnect \n";
                 $this->reconnect = false;
                 $this->running = true;
             }

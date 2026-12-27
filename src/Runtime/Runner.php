@@ -52,7 +52,6 @@ class Runner
 
     public function attach(StreamContainerInterface $streamContainer, Closure $onSelect, string $identity): void
     {
-//echo "::: attach $identity \n";
         if (array_key_exists($identity, $this->containers)) {
             // On repeated identity, check if actually readable (detach if not)
             if ($this->containers[$identity]->stream->isReadable()) {
@@ -83,7 +82,6 @@ class Runner
     public function handle(int|float $timeout): void
     {
         foreach ($this->select($timeout) as $identity => $stream) {
-//echo "::: handle $identity \n";
             $container = $this->containers[$identity];
             /** @throws ExceptionInterface */
             call_user_func($container->onSelect, $this, $container->container);
