@@ -1016,6 +1016,7 @@ class ClientTest extends TestCase
         });
         $client->onBinary(function ($client, $connection, $message) {
             $client->disconnect();
+echo "@ disconnect \n";
         });
         $this->expectWsClientConnect();
         $this->expectWsClientPerformHandshake();
@@ -1038,15 +1039,24 @@ class ClientTest extends TestCase
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamClose();
         $this->expectSocketStreamIsConnected();
-        $this->expectSocketStreamIsConnected();
-        $this->expectWsSelectConnections(['*/connection/127.0.0.1:12345/localhost:8000']);
-        $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('ggA='); // binary
-        });
         $this->expectStreamCollectionDetach();
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamIsConnected();
         $client->start();
+echo "\nRESTART \n\n";
+
+        $client->onHandshake(function ($client) {
+echo "@ onHandshake \n";
+            $client->disconnect();
+        });
+        $this->expectWsClientConnect();
+        $this->expectWsClientPerformHandshake();
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
+        $client->start();
+echo "DONE \n";
+
 
         $client->disconnect();
     }

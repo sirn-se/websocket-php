@@ -286,6 +286,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      */
     public function start(int|float|null $timeout = null): void
     {
+echo "---- start \n";
         // Check if running
         if ($this->running) {
             $this->configuration->getLogger()->warning("[{scope}] Client is already running", [
@@ -305,6 +306,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
 
         // Run handler
         while ($this->running) {
+echo "---- running \n";
             try {
                 // Run attached handlers on selected streams
                 $this->runner->handle($timeout ?? $this->configuration->getTimeout());
@@ -322,7 +324,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
             } catch (Throwable $e) {
                 $this->disconnect();
                 $this->running = false;
-
+echo " # start 1 \n";
                 // Crash it
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
                     'scope' => self::SCOPE,
@@ -347,6 +349,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
      */
     public function stop(): void
     {
+echo "---- stop \n";
         $this->running = false;
         $this->configuration->getLogger()->info("[{scope}] Client is stopped", [
             'scope' => self::SCOPE,
@@ -403,6 +406,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
 private $reconnect = false;
     public function connect(): void
     {
+echo "---- connect \n";
         $this->disconnect();
         $this->connections->reset();
 
@@ -435,7 +439,7 @@ private $reconnect = false;
         $this->connections->attach($connection);
 
         $this->runner->attach($connection, function (Runner $runner, Connection $connection) {
-
+echo "---- onSelect \n";
             try {
                 try {
                     // Read from connection
@@ -469,6 +473,7 @@ private $reconnect = false;
                 if (!$connection->isConnected()) {
                     $this->disconnect();
                     $this->running = false;
+echo " # onselect 1 \n";
                 }
                 $connection->tick();
                 $this->dispatch('tick', [$this]);
@@ -503,6 +508,7 @@ echo "--- ReconnectException done \n";
             } catch (ExceptionInterface $e) {
                 $this->disconnect();
                 $this->running = false;
+echo " # onselect 2 \n";
 
                 // Low-level error
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
@@ -514,12 +520,14 @@ echo "--- ReconnectException done \n";
                 ]);
                 $this->dispatch('error', [$this, null, $e]);
             }
-var_dump($this->reconnect, $connection->isConnected());
+var_dump($this->reconnect);
             if ($this->reconnect && !$connection->isConnected()) {
 echo "--- reconnect \n";
                 $this->reconnect = false;
-                $this->running = true;
+//                $this->running = true;
+                var_dump($this->running);
             }
+echo "---- onSelect done \n";
         }, $connection->getIdentity());
 
         foreach ($this->middlewares as $middleware) {
