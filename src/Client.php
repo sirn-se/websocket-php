@@ -310,7 +310,13 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                 $this->runner->handle($timeout ?? $this->configuration->getTimeout());
 
                 if (!$connection->isConnected()) {
-                    $this->running = false;
+                    $this->disconnect();
+                    if ($reconnect) {
+                        $reconnect = false;
+                        $this->connect();
+                    } else {
+                        $this->running = false;
+                    }
                 }
                 $connection->tick();
                 $this->dispatch('tick', [$this]);
@@ -368,11 +374,6 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                 throw $e;
             }
             gc_collect_cycles(); // Collect garbage
-
-            if ($reconnect && !$connection->isConnected()) {
-                $reconnect = false;
-                $this->running = true;
-            }
         }
     }
 
