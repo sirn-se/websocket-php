@@ -18,6 +18,7 @@
  * Security setup (@sirn-se)
  * Mask key improvement (@sirn-se)
  * Connection identity fix (@sirn-se)
+ * Compression no longer changes sent message, fixing broadcast on Server (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
 
 ### `4.1.1`
