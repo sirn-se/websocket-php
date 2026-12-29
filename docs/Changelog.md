@@ -19,6 +19,7 @@
  * Mask key improvement (@sirn-se)
  * Connection identity fix (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
+ * Fix for repeated empty messages when using compression (@sirn-se)
 
 ### `4.1.1`
 
