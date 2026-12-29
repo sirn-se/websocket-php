@@ -11,6 +11,7 @@
  * Invalid close status closes with 1002 Protocol Error
  * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
  * Handshake improved specification adherence (@sirn-se)
+ * Connection exceptions include cause as previous exception (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
  * Improved Client reconnect (@sirn-se)
  * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
