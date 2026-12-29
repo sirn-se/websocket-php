@@ -82,7 +82,10 @@ class Runner
     public function handle(int|float $timeout): void
     {
         foreach ($this->select($timeout) as $identity => $stream) {
-            $container = $this->containers[$identity];
+            $container = $this->containers[$identity] ?? null;
+            if ($container === null) {
+                continue; // Detached by previous handler in same run
+            }
             /** @throws ExceptionInterface */
             call_user_func($container->onSelect, $this, $container->container);
         }
