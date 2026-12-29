@@ -199,7 +199,7 @@ class FrameHandler implements Stringable
             /** @var int<1, max> $readLength */
             $readLength = min($length - $read, 8192);
             $got = $this->stream->read($readLength);
-            if (empty($got)) {
+            if ($got === '') {
                 throw new RuntimeException('Empty read; connection dead?');
             }
             $data .= $got;
