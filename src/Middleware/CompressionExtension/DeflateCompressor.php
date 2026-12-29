@@ -17,9 +17,8 @@ use RuntimeException;
 use stdClass;
 use Stringable;
 use WebSocket\Message\{
-    Binary,
+    ContentMessageInterface,
     Message,
-    Text,
 };
 use WebSocket\Trait\StringableTrait;
 
@@ -177,12 +176,12 @@ class DeflateCompressor implements CompressorInterface, Stringable
     }
 
     /**
-     * @template T of Binary|Text
+     * @template T of ContentMessageInterface
      * @param T $message
      * @param Config $configuration
      * @return T
      */
-    public function compress(Binary|Text $message, object $configuration): Binary|Text
+    public function compress(ContentMessageInterface $message, object $configuration): ContentMessageInterface
     {
         $windowBits = $configuration->isServer
             ? $configuration->serverMaxWindowBits
@@ -211,7 +210,7 @@ class DeflateCompressor implements CompressorInterface, Stringable
     /**
      * @param Config $configuration
      */
-    public function decompress(Binary|Text $message, object $configuration): Binary|Text
+    public function decompress(ContentMessageInterface $message, object $configuration): ContentMessageInterface
     {
         $windowBits = $configuration->isServer
             ? $configuration->clientMaxWindowBits

@@ -11,7 +11,7 @@ namespace WebSocket\Message;
  * WebSocket\Message\Binary class.
  * A Binary WebSocket message.
  */
-class Binary extends Message
+class Binary extends Message implements ContentMessageInterface
 {
     protected string $opcode = 'binary';
 

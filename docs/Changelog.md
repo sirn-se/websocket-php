@@ -13,6 +13,7 @@
  * Handshake improved specification adherence (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
  * Improved Client reconnect (@sirn-se)
+ * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
  * Safe stream writes (@sirn-se)
  * Security setup (@sirn-se)
  * Mask key improvement (@sirn-se)

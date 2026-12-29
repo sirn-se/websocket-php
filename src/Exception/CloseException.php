@@ -14,11 +14,11 @@ namespace WebSocket\Exception;
 class CloseException extends AbstractException implements ControlInterface
 {
     protected static string $defaultMessage = 'Closing connection ({status})';
-    /** @var array{status: int<0, 4999>} $defaultContext */
+    /** @var array{status: int<1000, 4999>} $defaultContext */
     protected static array $defaultContext = ['status' => 1000];
 
     /**
-     * @return int<0, 4999>
+     * @return int<1000, 4999>
      */
     public function getCloseStatus(): int
     {

@@ -13,7 +13,7 @@ use WebSocket\Exception\CloseException;
  * WebSocket\Message\Text class.
  * A Text WebSocket message.
  */
-class Text extends Message
+class Text extends Message implements ContentMessageInterface
 {
     protected string $opcode = 'text';
 

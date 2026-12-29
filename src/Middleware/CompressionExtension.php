@@ -21,9 +21,8 @@ use WebSocket\{
     Connection,
 };
 use WebSocket\Message\{
-    Binary,
     Message,
-    Text,
+    ContentMessageInterface,
 };
 use WebSocket\Middleware\CompressionExtension\CompressorInterface;
 use WebSocket\Trait\{
@@ -122,7 +121,7 @@ class CompressionExtension implements
     {
         $message = $stack->handleIncoming();
         if (
-            ($message instanceof Text || $message instanceof Binary)
+            $message instanceof ContentMessageInterface
             && $message->isCompressed()
             && $compressor = $connection->getMeta('compressionExtension.compressor')
         ) {
@@ -136,16 +135,16 @@ class CompressionExtension implements
     /**
      * @template T of Message
      * @param T $message
-     * @return T|Text|Binary
+     * @return T
      */
     public function processOutgoing(ProcessStack $stack, Connection $connection, Message $message): Message
     {
         if (
-            ($message instanceof Text || $message instanceof Binary)
+            $message instanceof ContentMessageInterface
             && !$message->isCompressed()
             && $compressor = $connection->getMeta('compressionExtension.compressor')
         ) {
-            /** @var Text|Binary $message */
+            /** @var T $message */
             $message = $compressor->compress($message, $connection->getMeta('compressionExtension.configuration'));
         }
         return $stack->handleOutgoing($message);
