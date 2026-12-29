@@ -12,6 +12,7 @@
  * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
  * Handshake improved specification adherence (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
+ * Improved Client reconnect (@sirn-se)
  * Safe stream writes (@sirn-se)
  * Security setup (@sirn-se)
  * Mask key improvement (@sirn-se)
@@ -50,6 +51,7 @@
 ### `3.8.3`
 
  * Handle malformed HTTP message (@sirn-se)
+ * Max received size on decompressed messages (@sirn-se)
 
 ### `3.8.2`
 

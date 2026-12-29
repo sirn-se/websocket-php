@@ -1020,35 +1020,41 @@ class ClientTest extends TestCase
         $this->expectWsClientConnect();
         $this->expectWsClientPerformHandshake();
         $this->expectWsSelectConnections(['*/connection/127.0.0.1:12345/localhost:8000']);
+        // Receiving Text (throws ReconnectException)
         $this->expectSocketStreamRead()->setReturn(function () {
             return base64_decode('gQA='); // text
         });
+        // Caught ReconnectException, writing Close
         $this->expectSocketStreamWrite();
         $this->expectSocketStreamIsReadable();
         $this->expectSocketStreamCloseWrite();
         $this->expectSocketStreamGetMetadata();
-        $this->expectSocketStreamIsConnected();
         $this->expectWsSelectConnections(['*/connection/127.0.0.1:12345/localhost:8000']);
+        // Receiving Close ack, disconnect
         $this->expectSocketStreamRead()->setReturn(function () {
             return base64_decode('iBo='); // close
         });
         $this->expectSocketStreamRead()->setReturn(function () {
-            return base64_decode('A+hDbG9zZSBhY2tub3dsZWRnZWQ6IDEwMDA=');
-        }); // close
+            return base64_decode('A+hDbG9zZSBhY2tub3dsZWRnZWQ6IDEwMDA='); // close
+        });
         $this->expectSocketStreamIsWritable();
         $this->expectSocketStreamClose();
         $this->expectSocketStreamIsConnected();
+        $this->expectStreamCollectionDetach();
         $this->expectSocketStreamIsConnected();
+        // Reconnecting
+        $this->expectWsClientConnect();
+        $this->expectWsClientPerformHandshake();
         $this->expectWsSelectConnections(['*/connection/127.0.0.1:12345/localhost:8000']);
+        // Receiving Binary (disconnects client)
         $this->expectSocketStreamRead()->setReturn(function () {
             return base64_decode('ggA='); // binary
         });
         $this->expectStreamCollectionDetach();
         $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectSocketStreamIsConnected();
         $client->start();
-
-        $client->disconnect();
     }
 
     public function testUnresolvableError(): void
