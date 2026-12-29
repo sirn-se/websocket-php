@@ -572,4 +572,28 @@ class FrameHandlerTest extends TestCase
 
         fclose($temp);
     }
+
+    public function testPullZeroCharacterPayload(): void
+    {
+        $temp = tmpfile();
+
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream($temp);
+        $handler = new FrameHandler($stream, false, false);
+
+        $this->expectSocketStreamRead()->setReturn(function () {
+            return "\x81\x01";
+        });
+        $this->expectSocketStreamRead()->addAssert(function ($method, $params) {
+            $this->assertEquals(1, $params[0]);
+        })->setReturn(function () {
+            return '0';
+        });
+        $frame = $handler->pull();
+        $this->assertSame('0', $frame->getPayload());
+
+        fclose($temp);
+    }
 }
