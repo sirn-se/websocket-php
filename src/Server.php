@@ -432,7 +432,7 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
 
     /**
      * Orderly shutdown of server.
-     * @param int<0, 4999> $closeStatus Default is 1001 "Going away"
+     * @param int<1000, 4999> $closeStatus Default is 1001 "Going away"
      */
     public function shutdown(int $closeStatus = 1001): void
     {

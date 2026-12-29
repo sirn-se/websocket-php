@@ -11,7 +11,7 @@ namespace WebSocket\Message;
  * WebSocket\Message\Pong class.
  * A Pong WebSocket message.
  */
-class Pong extends Message
+class Pong extends Message implements ControlMessageInterface
 {
     protected string $opcode = 'pong';
 }

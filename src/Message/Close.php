@@ -13,14 +13,14 @@ use WebSocket\Exception\CloseException;
  * WebSocket\Message\Close class.
  * A Close WebSocket message.
  */
-class Close extends Message
+class Close extends Message implements ControlMessageInterface
 {
     protected string $opcode = 'close';
-    /** @var int<0, 4999> $status */
+    /** @var int<1000, 4999>|0 $status */
     protected int $status = 1000;
 
     /**
-     * @param int<0, 4999> $status
+     * @param int<1000, 4999>|0 $status
      */
     public function __construct(int $status = 1000, string $content = '')
     {
@@ -29,7 +29,7 @@ class Close extends Message
     }
 
     /**
-     * @return int<0, 4999>
+     * @return int<1000, 4999>|0
      */
     public function getCloseStatus(): int
     {
@@ -37,7 +37,7 @@ class Close extends Message
     }
 
     /**
-     * @param int<0, 4999> $status
+     * @param int<1000, 4999> $status
      */
     public function setCloseStatus(int $status): void
     {

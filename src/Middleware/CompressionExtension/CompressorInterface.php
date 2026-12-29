@@ -8,10 +8,7 @@
 namespace WebSocket\Middleware\CompressionExtension;
 
 use Stringable;
-use WebSocket\Message\{
-    Binary,
-    Text,
-};
+use WebSocket\Message\ContentMessageInterface;
 
 /**
  * WebSocket\Middleware\CompressionExtension\CompressorInterface interface.
@@ -32,8 +29,8 @@ interface CompressorInterface extends Stringable
     public function getConfiguration(string $element, bool $isServer): object;
 
     // Compress message
-    public function compress(Binary|Text $message, object $configuration): Binary|Text;
+    public function compress(ContentMessageInterface $message, object $configuration): ContentMessageInterface;
 
     // Decompress message
-    public function decompress(Binary|Text $message, object $configuration): Binary|Text;
+    public function decompress(ContentMessageInterface $message, object $configuration): ContentMessageInterface;
 }
