@@ -12,6 +12,7 @@
  * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
  * Handshake improved specification adherence (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
+ * Client disconnects on failed handshake (@sirn-se)
  * Improved Client reconnect (@sirn-se)
  * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
  * Safe stream writes (@sirn-se)
