@@ -470,33 +470,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
         $this->connections->attach($connection);
 
         $this->runner->attach($connection, function (Runner $runner, Connection $connection) {
-            try {
-                // Read from connection
-                $message = $connection->pullMessage();
-                $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
-                $this->dispatch('message', [$this, $connection, $message]);
-            } catch (MessageLevelInterface $e) {
-                // Error, but keep connection open
-                $this->configuration->getLogger()->error("[{scope}] {message}", [
-                    'scope' => self::SCOPE,
-                    'client' => $this->identity,
-                    'connection' => $connection->getIdentity(),
-                    'exception' => $e,
-                    'message' => $e->getMessage(),
-                ]);
-                $this->dispatch('error', [$this, $connection, $e]);
-            } catch (ConnectionLevelInterface $e) {
-                // Error, disconnect connection
-                $this->disconnect();
-                $this->configuration->getLogger()->error("[{scope}] {message}", [
-                    'scope' => self::SCOPE,
-                    'client' => $this->identity,
-                    'connection' => $connection->getIdentity(),
-                    'exception' => $e,
-                    'message' => $e->getMessage(),
-                ]);
-                $this->dispatch('error', [$this, $connection, $e]);
-            }
+            $this->onSelect($connection);
         }, $connection->getIdentity());
 
         foreach ($this->middlewares as $middleware) {
@@ -603,6 +577,37 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
 
 
     /* ---------- Internal helper methods -------------------------------------------------------------------------- */
+
+    protected function onSelect(Connection $connection): void
+    {
+        try {
+            // Read from connection
+            $message = $connection->pullMessage();
+            $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
+            $this->dispatch('message', [$this, $connection, $message]);
+        } catch (MessageLevelInterface $e) {
+            // Error, but keep connection open
+            $this->configuration->getLogger()->error("[{scope}] {message}", [
+                'scope' => self::SCOPE,
+                'client' => $this->identity,
+                'connection' => $connection->getIdentity(),
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
+            $this->dispatch('error', [$this, $connection, $e]);
+        } catch (ConnectionLevelInterface $e) {
+            // Error, disconnect connection
+            $this->disconnect();
+            $this->configuration->getLogger()->error("[{scope}] {message}", [
+                'scope' => self::SCOPE,
+                'client' => $this->identity,
+                'connection' => $connection->getIdentity(),
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
+            $this->dispatch('error', [$this, $connection, $e]);
+        }
+    }
 
     /**
      * Perform upgrade handshake on new connections.

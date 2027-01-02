@@ -491,6 +491,49 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
 
     /* ---------- Internal helper methods -------------------------------------------------------------------------- */
 
+    protected function onSelect(Connection $connection): void
+    {
+        $key = $connection->getIdentity();
+
+        try {
+            $message = $connection->pullMessage();
+            $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
+            $this->dispatch('message', [$this, $connection, $message]);
+        } catch (MessageLevelInterface $e) {
+            // Error, but keep connection open
+            $this->configuration->getLogger()->error("[{scope}] {message}", [
+                'scope' => self::SCOPE,
+                'server' => $this->identity,
+                'connection' => $connection->getIdentity(),
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
+            $this->dispatch('error', [$this, $connection, $e]);
+        } catch (ConnectionLevelInterface $e) {
+            // Error, disconnect connection
+            $this->connections->detach($key);
+            $this->disconnectConnection($connection);
+            $this->configuration->getLogger()->error("[{scope}] {message}", [
+                'scope' => self::SCOPE,
+                'server' => $this->identity,
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
+            $this->dispatch('error', [$this, $connection, $e]);
+        } catch (CloseException $e) {
+            // Should close
+            $connection->close($e->getCloseStatus(), $e->getMessage());
+            $this->configuration->getLogger()->error("[{scope}] {message}", [
+                'scope' => self::SCOPE,
+                'server' => $this->identity,
+                'connection' => $connection->getIdentity(),
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
+            $this->dispatch('error', [$this, $connection, $e]);
+        }
+    }
+
     protected function disconnectConnection(Connection $connection): void
     {
         $connection->disconnect();
@@ -552,45 +595,7 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
             $connection = $this->connections->create($stream, $this->isSsl());
 
             $this->runner->attach($connection, function (Runner $runner, Connection $connection) {
-                $key = $connection->getIdentity();
-
-                try {
-                    $message = $connection->pullMessage();
-                    $this->dispatch($message->getOpcode(), [$this, $connection, $message]);
-                    $this->dispatch('message', [$this, $connection, $message]);
-                } catch (MessageLevelInterface $e) {
-                    // Error, but keep connection open
-                    $this->configuration->getLogger()->error("[{scope}] {message}", [
-                        'scope' => self::SCOPE,
-                        'server' => $this->identity,
-                        'connection' => $connection->getIdentity(),
-                        'exception' => $e,
-                        'message' => $e->getMessage(),
-                    ]);
-                    $this->dispatch('error', [$this, $connection, $e]);
-                } catch (ConnectionLevelInterface $e) {
-                    // Error, disconnect connection
-                    $this->connections->detach($key);
-                    $this->disconnectConnection($connection);
-                    $this->configuration->getLogger()->error("[{scope}] {message}", [
-                        'scope' => self::SCOPE,
-                        'server' => $this->identity,
-                        'exception' => $e,
-                        'message' => $e->getMessage(),
-                    ]);
-                    $this->dispatch('error', [$this, $connection, $e]);
-                } catch (CloseException $e) {
-                    // Should close
-                    $connection->close($e->getCloseStatus(), $e->getMessage());
-                    $this->configuration->getLogger()->error("[{scope}] {message}", [
-                        'scope' => self::SCOPE,
-                        'server' => $this->identity,
-                        'connection' => $connection->getIdentity(),
-                        'exception' => $e,
-                        'message' => $e->getMessage(),
-                    ]);
-                    $this->dispatch('error', [$this, $connection, $e]);
-                }
+                $this->onSelect($connection);
             }, $connection->getIdentity());
         } catch (StreamException $e) {
             throw new ConnectionFailureException("Server failed to accept: {previous.message}", previous: $e);
