@@ -62,9 +62,13 @@ class ClientErrorTest extends TestCase
         $this->expectSocketClientConnect()->setReturn(function () {
             throw new StreamException(StreamException::CLIENT_CONNECT_ERR, ['uri' => 'tcp://localhost:8000']);
         });
-        $this->expectException(ClientException::class);
-        $this->expectExceptionMessage('Could not connect to tcp://localhost:8000');
-        $client->connect();
+        try {
+            $client->connect();
+            $this->fail('Expected ClientException');
+        } catch (ClientException $e) {
+            $this->assertEquals('Could not connect to tcp://localhost:8000', $e->getMessage());
+            $this->assertInstanceOf(StreamException::class, $e->getPrevious());
+        }
     }
 
     public function testFailedConnection(): void

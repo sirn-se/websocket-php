@@ -561,8 +561,7 @@ class Server implements IdentityInterface, LoggerAwareInterface, StreamContainer
             ]);
             return $server;
         } catch (Throwable $e) {
-            $error = "Server failed to start: {$e->getMessage()}";
-            throw new ServerException($error);
+            throw new ServerException('Server failed to start: {previous.message}', previous: $e);
         }
     }
 

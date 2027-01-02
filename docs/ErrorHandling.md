@@ -39,6 +39,8 @@ All exceptions on this level implement `HandlerLevelInterface`.
 - `RunnerException` - Failed to initiate Client or Server for listening
 - `ServerException` - The Server failed to open server socket
 
+When caused by another error, the original exception is available using `getPrevious()`.
+
 ### Control flow exceptions
 
 These exceptions indicate an out-of-flow action must be performed.

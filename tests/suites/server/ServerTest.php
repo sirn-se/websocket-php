@@ -518,9 +518,13 @@ class ServerTest extends TestCase
         $this->expectStreamFactoryCreateSocketServer()->addAssert(function ($method, $params) {
             throw new StreamException(StreamException::SERVER_SOCKET_ERR, ['uri' => 'test']);
         });
-        $this->expectException(ServerException::class);
-        $this->expectExceptionMessage('Server failed to start:');
-        $server->start();
+        try {
+            $server->start();
+            $this->fail('Expected ServerException');
+        } catch (ServerException $e) {
+            $this->assertInstanceOf(StreamException::class, $e->getPrevious());
+            $this->assertEquals("Server failed to start: {$e->getPrevious()->getMessage()}", $e->getMessage());
+        }
     }
 
     public function testServerAccessError(): void

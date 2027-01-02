@@ -465,7 +465,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                 'exception' => $e,
                 'message' => $e->getMessage(),
             ]);
-            throw new ClientException('Could not connect to {uri}', uri: $hostUri);
+            throw new ClientException('Could not connect to {uri}', previous: $e, uri: $hostUri);
         }
         $connection = $this->connections->create($stream, $hostUri->getScheme() === 'ssl');
         $this->connections->attach($connection);
@@ -751,7 +751,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                 $uriInstance = new Uri($uri);
             }
         } catch (InvalidArgumentException $e) {
-            throw new BadUriException('Invalid URI: "{uri}" provided', uri: $uri);
+            throw new BadUriException('Invalid URI: "{uri}" provided', previous: $e, uri: $uri);
         }
 
         if (!in_array($uriInstance->getScheme(), ['ws', 'wss'])) {
