@@ -15,9 +15,9 @@
  * Masking policy improved specification adherence (@sirn-se)
  * Improved Client reconnect (@sirn-se)
  * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
+ * Runner skips streams detached by previous handler (@sirn-se)
  * Safe stream writes (@sirn-se)
  * Security setup (@sirn-se)
- * Mask key improvement (@sirn-se)
  * Connection identity fix (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
 
