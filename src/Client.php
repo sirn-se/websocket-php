@@ -435,6 +435,7 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
     /**
      * Connect to server and perform upgrade.
      * @throws ClientException On failed connection
+     * @throws HandshakeException On failed handshake
      */
     public function connect(): void
     {
@@ -504,6 +505,10 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
             }
             $this->connect();
             return;
+        } catch (Throwable $e) {
+            // Handshake failed, connection must not be used for messaging
+            $this->disconnect();
+            throw $e;
         }
         $this->configuration->getLogger()->info("[{scope}] Client connected to {uri}", [
             'scope' => self::SCOPE,

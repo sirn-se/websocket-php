@@ -11,13 +11,16 @@
  * Invalid close status closes with 1002 Protocol Error
  * Invalid UTF-8 in text messages close with 1007 Invalid Payload Data
  * Handshake improved specification adherence (@sirn-se)
+ * Connection exceptions include cause as previous exception (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
+ * Client disconnects on failed handshake (@sirn-se)
  * Improved Client reconnect (@sirn-se)
  * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
  * Runner skips streams detached by previous handler (@sirn-se)
  * Safe stream writes (@sirn-se)
  * Security setup (@sirn-se)
  * Connection identity fix (@sirn-se)
+ * Compression no longer changes sent message, fixing broadcast on Server (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
 
 ### `4.1.1`

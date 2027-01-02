@@ -10,6 +10,8 @@ Client will request compression method according to order added.
 Server will then respond with the first compression method it can match.
 If Client and Server can not agree on a compression method, messages will not be compressed.
 
+Compression only affects what is sent on each connection. The message provided to, and returned by, send methods remains uncompressed.
+
 ## DeflateCompressor compression method
 
 The [permessage-deflate](https://datatracker.ietf.org/doc/html/rfc7692#section-7) compression extension is available in library.

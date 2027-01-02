@@ -144,8 +144,14 @@ class CompressionExtension implements
             && !$message->isCompressed()
             && $compressor = $connection->getMeta('compressionExtension.compressor')
         ) {
-            /** @var T $message */
-            $message = $compressor->compress($message, $connection->getMeta('compressionExtension.configuration'));
+            // Compress a copy; original may be sent on other connections, and is returned uncompressed
+            /** @var T $compressed */
+            $compressed = $compressor->compress(
+                clone $message,
+                $connection->getMeta('compressionExtension.configuration')
+            );
+            $stack->handleOutgoing($compressed);
+            return $message;
         }
         return $stack->handleOutgoing($message);
     }
