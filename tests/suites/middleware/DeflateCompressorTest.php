@@ -778,6 +778,62 @@ class DeflateCompressorTest extends TestCase
         }
     }
 
+    // Same message sent on several connections, as when Server is broadcasting
+    public function testSendSameMessageOnMultipleConnections(): void
+    {
+        $compressor = new DeflateCompressor();
+        $connections = [];
+        foreach (['fresh' => true, 'used' => true, 'plain' => false] as $name => $compress) {
+            $this->expectSocketStream();
+            $this->expectSocketStreamGetMetadata();
+            $this->expectContext();
+            $stream = new SocketStream(tmpfile());
+            $this->expectSocketStreamGetLocalName();
+            $this->expectSocketStreamGetRemoteName();
+            $this->expectSocketStreamSetTimeout();
+            $connection = new Connection($stream, false, false);
+            $connection->addMiddleware(new CompressionExtension($compressor));
+            if ($compress) {
+                $connection->setMeta('compressionExtension.compressor', $compressor);
+                $connection->setMeta(
+                    'compressionExtension.configuration',
+                    $compressor->getConfiguration('permessage-deflate', true)
+                );
+            }
+            $connections[$name] = $connection;
+        }
+
+        $written = [];
+        $send = function (string $name, Text $message) use ($connections, &$written): void {
+            $this->expectSocketStreamWrite()->addAssert(function ($method, $params) use ($name, &$written) {
+                $written[$name][] = $params[0];
+            });
+            $this->assertSame($message, $connections[$name]->send($message));
+            $this->assertFalse($message->isCompressed());
+        };
+
+        // Compression context now differs between connections
+        $send('used', new Text('Test message'));
+
+        $message = new Text('Test message');
+        foreach (array_keys($connections) as $name) {
+            $send($name, $message);
+            $this->assertEquals('Test message', $message->getContent());
+        }
+
+        // Each compressed connection must be readable using its own context
+        foreach (['fresh', 'used'] as $name) {
+            $configuration = $compressor->getConfiguration('permessage-deflate', false);
+            foreach ($written[$name] as $frame) {
+                $this->assertEquals("\xc1", $frame[0]);
+                $received = $compressor->decompress(new Text(substr($frame, 2)), $configuration);
+                $this->assertEquals('Test message', $received->getContent());
+            }
+        }
+        $this->assertNotEquals($written['fresh'][0], $written['used'][1]);
+        $this->assertEquals(["\x81\x0cTest message"], $written['plain']);
+    }
+
     /**
      * PhpStan cannot resolve otherwise
      * @return Config

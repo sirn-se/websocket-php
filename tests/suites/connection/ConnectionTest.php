@@ -19,6 +19,7 @@ use Phrity\Net\Mock\Stack\{
 };
 use Psr\Http\Message\ResponseInterface;
 use Psr\Log\NullLogger;
+use RuntimeException;
 use Stringable;
 use WebSocket\{
     Configuration,
@@ -30,7 +31,8 @@ use WebSocket\Exception\{
     CloseException,
     ConnectionClosedException,
     ConnectionFailureException,
-    ConnectionTimeoutException
+    ConnectionTimeoutException,
+    ExceptionInterface,
 };
 use WebSocket\Message\{
     Ping,
@@ -317,5 +319,42 @@ class ConnectionTest extends TestCase
         }
 
         fclose($temp);
+    }
+
+    public function testConvertedExceptionHasPrevious(): void
+    {
+        $this->expectSocketStream();
+        $this->expectSocketStreamGetMetadata();
+        $this->expectContext();
+        $stream = new SocketStream(tmpfile());
+        $this->expectSocketStreamGetLocalName();
+        $this->expectSocketStreamGetRemoteName();
+        $this->expectSocketStreamSetTimeout();
+        $connection = new Connection($stream, false, false);
+
+        $expected = [
+            ConnectionTimeoutException::class => ['timed_out' => true],
+            ConnectionClosedException::class => ['eof' => true],
+            ConnectionFailureException::class => [],
+        ];
+        foreach ($expected as $class => $metadata) {
+            $cause = new RuntimeException('Original error');
+            $this->expectSocketStreamRead()->setReturn(function () use ($cause) {
+                throw $cause;
+            });
+            $this->expectSocketStreamIsConnected()->setReturn(function () {
+                return true;
+            });
+            $this->expectSocketStreamGetMetadata()->setReturn(function () use ($metadata) {
+                return $metadata;
+            });
+            try {
+                $connection->pullMessage();
+                $this->fail("Expected {$class}");
+            } catch (ExceptionInterface $e) {
+                $this->assertInstanceOf($class, $e);
+                $this->assertSame($cause, $e->getPrevious());
+            }
+        }
     }
 }

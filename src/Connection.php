@@ -396,7 +396,7 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
                     'message' => $e->getMessage(),
                     'meta' => $meta
                 ]);
-                throw new ConnectionTimeoutException();
+                throw new ConnectionTimeoutException(previous: $e);
             }
             if (!empty($meta['eof'])) {
                 $this->configuration->getLogger()->error("[{scope}] {message}", [
@@ -406,7 +406,7 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
                     'message' => $e->getMessage(),
                     'meta' => $meta
                 ]);
-                throw new ConnectionClosedException();
+                throw new ConnectionClosedException(previous: $e);
             }
         }
         $this->configuration->getLogger()->error("[{scope}] {message}", [
@@ -415,6 +415,6 @@ class Connection implements IdentityInterface, StreamContainerInterface, Stringa
             'exception' => $e,
             'message' => $e->getMessage(),
         ]);
-        throw new ConnectionFailureException();
+        throw new ConnectionFailureException(previous: $e);
     }
 }

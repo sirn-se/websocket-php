@@ -135,6 +135,9 @@ class HandshakeTest extends TestCase
         });
         $this->expectSocketStreamIsConnected();
         $this->expectSocketStreamGetMetadata();
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(ConnectionFailureException::class);
         $this->expectExceptionMessage('Connection error');
         $client->connect();
@@ -153,6 +156,9 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "\r\n";
         });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage('Invalid status code 200');
         $client->connect();
@@ -174,6 +180,9 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "\r\n";
         });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage(
             'Connection to ws://localhost:8000/my/mock/path failed: Invalid Upgrade header "Invalid upgrade"'
@@ -203,6 +212,9 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "\r\n";
         });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage('Server sent bad upgrade response');
         $client->connect();
@@ -256,6 +268,9 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "\r\n";
         });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage(
             'Connection to ws://localhost:8000/my/mock/path failed: Invalid Connection header ""'
@@ -282,6 +297,9 @@ class HandshakeTest extends TestCase
         $this->expectSocketStreamReadLine()->setReturn(function () {
             return "\r\n";
         });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage(
             'Connection to ws://localhost:8000/my/mock/path failed: Invalid upgrade response'
@@ -303,8 +321,47 @@ class HandshakeTest extends TestCase
             return "\r\n";
         });
 
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
         $this->expectException(HandshakeException::class);
         $this->expectExceptionMessage('Connection to ws://localhost:8000/my/mock/path failed');
         $client->connect();
+    }
+
+    public function testConnectAfterHandshakeFailure(): void
+    {
+        $this->expectWsClientCreate();
+        $client = new Client('ws://localhost:8000/my/mock/path', streamFactory: new StreamFactory());
+
+        $this->expectWsClientConnect();
+        $this->expectSocketStreamWrite();
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "HTTP/1.1 401 Unauthorized\r\n";
+        });
+        $this->expectSocketStreamReadLine()->setReturn(function () {
+            return "\r\n";
+        });
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
+        try {
+            $client->connect();
+            $this->fail('Expected HandshakeException');
+        } catch (HandshakeException $e) {
+            $this->assertEquals('Invalid status code 401', $e->getMessage());
+        }
+        $this->assertFalse($client->isConnected());
+
+        // Sending again must perform a new handshake
+        $this->expectWsClientConnect(local: '127.0.0.1:12346');
+        $this->expectWsClientPerformHandshake();
+        $this->expectSocketStreamWrite();
+        $client->text('Second');
+
+        $this->expectStreamCollectionDetach();
+        $this->expectSocketStreamIsConnected();
+        $this->expectSocketStreamClose();
+        $client->disconnect();
     }
 }

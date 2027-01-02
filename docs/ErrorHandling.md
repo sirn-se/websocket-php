@@ -27,6 +27,8 @@ All exceptions on this level implement `ConnectionLevelInterface`.
 - `ConnectionFailureException` - The underlying stream has failed for unknown reason
 - `HandshakeException` - The handshake procedure has failed
 
+When caused by another error, such as a stream failure or an exceeded size limit, the original exception is available using `getPrevious()`.
+
 ### Handler errors
 
 These errors indicate some critical error that can not be recovered.
