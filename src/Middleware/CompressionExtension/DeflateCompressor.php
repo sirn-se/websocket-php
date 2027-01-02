@@ -202,6 +202,9 @@ class DeflateCompressor implements CompressorInterface, Stringable
         /** @var string $deflated */
         $deflated = deflate_add($deflator, $message->getPayload(), ZLIB_SYNC_FLUSH);
         $deflated = substr($deflated, 0, -4); // Remove 4 last chars
+        if ($deflated === '') {
+            $deflated = "\x00"; // Nothing to flush, use empty block (RFC 7692, section 7.2.3.6)
+        }
         $message->setCompress(true);
         $message->setPayload($deflated);
         return $message;

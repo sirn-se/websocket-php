@@ -765,6 +765,19 @@ class DeflateCompressorTest extends TestCase
         $compressor->decompress($message, $configuration);
     }
 
+    public function testRepeatedEmptyMessages(): void
+    {
+        $compressor = new DeflateCompressor();
+        $sender = $compressor->getConfiguration('permessage-deflate', true);
+        $receiver = $compressor->getConfiguration('permessage-deflate', false);
+        foreach (['', '', 'Test message', '', '', 'Test message'] as $content) {
+            $message = $compressor->compress(new Text($content), $sender);
+            $this->assertNotEquals('', $message->getPayload());
+            $message = $compressor->decompress($message, $receiver);
+            $this->assertEquals($content, $message->getContent());
+        }
+    }
+
     // Same message sent on several connections, as when Server is broadcasting
     public function testSendSameMessageOnMultipleConnections(): void
     {

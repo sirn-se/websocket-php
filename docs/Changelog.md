@@ -22,6 +22,7 @@
  * Connection identity fix (@sirn-se)
  * Compression no longer changes sent message, fixing broadcast on Server (@sirn-se)
  * Fix for OpCodeRegistry Message creation (@sirn-se)
+ * Fix for repeated empty messages when using compression (@sirn-se)
 
 ### `4.1.1`
 
