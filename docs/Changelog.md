@@ -13,6 +13,7 @@
  * Handshake improved specification adherence (@sirn-se)
  * Connection exceptions include cause as previous exception (@sirn-se)
  * Masking policy improved specification adherence (@sirn-se)
+ * Client disconnects on failed handshake (@sirn-se)
  * Improved Client reconnect (@sirn-se)
  * Messages wrapped in ContentMessageInterface or ControlMessageInterface (@sirn-se)
  * Runner skips streams detached by previous handler (@sirn-se)
