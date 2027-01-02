@@ -313,9 +313,10 @@ class Client implements IdentityInterface, LoggerAwareInterface, Stringable
                     $this->disconnect();
                     if ($reconnect) {
                         $reconnect = false;
-                        $this->connect();
+                        $connection = $this->connection();
                     } else {
                         $this->running = false;
+                        return;
                     }
                 }
                 $connection->tick();
